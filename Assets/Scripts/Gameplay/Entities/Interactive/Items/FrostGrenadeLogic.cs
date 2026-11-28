@@ -16,6 +16,11 @@ namespace Gameplay.Entities.Interactive.Items
 
         public bool IsHeld => _current != null;
         public bool IsArmed => IsHeld && _current.IsArmed;
+        public Transform Pin => _current.Pin;
+        public float FuseLeft => IsHeld ? _current.FuseLeft : 1f;
+        public float SecondsLeft => IsHeld ? _current.SecondsLeft : 0f;
+        public float Pulse => IsHeld ? _current.Pulse : 0f;
+        public bool IsWarning => IsHeld && _current.IsWarning;
 
         public void Init(Transform aim, InventoryLogic items, Collider owner)
         {
@@ -35,9 +40,14 @@ namespace Gameplay.Entities.Interactive.Items
             }
         }
 
-        public void Arm()
+        public void Arm(Transform puller)
         {
-            _current.Arm();
+            if (!IsHeld || IsArmed)
+            {
+                return;
+            }
+
+            _current.Arm(puller);
             _current.Exploded += HandleExploded;
             _items.IsHandLocked = true;
         }

@@ -16,6 +16,7 @@ namespace Gameplay.Entities.Interactive.Items
 
         public void Grow(float lifetime, float meltDuration)
         {
+            _time = 0f;
             _lifetime = lifetime;
             _meltDuration = meltDuration;
             _scale = Random.Range(_scaleRange.x, _scaleRange.y);

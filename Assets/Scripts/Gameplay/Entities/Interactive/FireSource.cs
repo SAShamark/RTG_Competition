@@ -39,6 +39,7 @@ namespace Gameplay.Entities.Interactive
         [SerializeField] private ParticleSystem _steam;
         [SerializeField] private ParticleSystem _smolder;
         [SerializeField] private GameObject _scorch;
+        [SerializeField, Min(0f)] private float _scorchLift = 0.02f;
         [SerializeField] private ParticleSystem _embers;
         [SerializeField] private ParticleSystem _splash;
         [SerializeField] private int _outSteamBurst = 30;
@@ -80,6 +81,9 @@ namespace Gameplay.Entities.Interactive
         private float _sincePowderCheck;
         private MaterialPropertyBlock _dustBlock;
         private float _dust;
+        private bool _hasSurface;
+        private Vector3 _surfacePoint;
+        private Vector3 _surfaceNormal;
 
         public static IReadOnlyList<FireSource> Active => ActiveList;
 
@@ -114,7 +118,35 @@ namespace Gameplay.Entities.Interactive
 
         private void OnEnable() => ActiveList.Add(this);
 
-        private void OnDisable() => ActiveList.Remove(this);
+        private void OnDisable()
+        {
+            ActiveList.Remove(this);
+            _loop.Stop();
+            _loop = SilentLoop.Instance;
+            _sizzle.Stop();
+            _sizzle = SilentLoop.Instance;
+        }
+
+        public void Rekindle(float intensity, Vector3 surfacePoint, Vector3 surfaceNormal)
+        {
+            _hasSurface = true;
+            _surfacePoint = surfacePoint;
+            _surfaceNormal = surfaceNormal;
+            _intensity = 0f;
+            _dust = 0f;
+            _dustBlock.SetFloat(PowderId, 0f);
+            foreach (Renderer debris in _dustedDebris)
+            {
+                debris.SetPropertyBlock(_dustBlock);
+            }
+
+            _sinceSprayed = NeverSprayed;
+            _sprayBlend = 0f;
+            _sincePowderCheck = 0f;
+            IsSuppressedByPowder = false;
+            _scorch.SetActive(false);
+            Ignite(intensity);
+        }
 
         public void SetReignite(bool reignite) => _reignite = reignite;
 
@@ -330,7 +362,18 @@ namespace Gameplay.Entities.Interactive
                 _smolder.Play(true);
                 _steam.Emit(_outSteamBurst);
                 _splash.Emit(_outSplashBurst);
-                _scorch.transform.localRotation = Quaternion.Euler(90f, UnityEngine.Random.Range(0f, 360f), 0f);
+                Quaternion flat = Quaternion.Euler(90f, UnityEngine.Random.Range(0f, 360f), 0f);
+                if (_hasSurface)
+                {
+                    _scorch.transform.SetPositionAndRotation(
+                        _surfacePoint + _surfaceNormal * _scorchLift,
+                        Quaternion.FromToRotation(Vector3.up, _surfaceNormal) * flat);
+                }
+                else
+                {
+                    _scorch.transform.localRotation = flat;
+                }
+
                 _scorch.SetActive(true);
                 AudioService.Instance.PlayAt(SoundType.FireOut, transform.position);
 

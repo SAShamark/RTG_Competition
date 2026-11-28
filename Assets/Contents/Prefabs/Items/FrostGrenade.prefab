@@ -234,9 +234,17 @@ MonoBehaviour:
   _fuseDuration: 5
   _blast: {fileID: 3702724669261905431, guid: 1490897e657357e4d981dd29f06419bc, type: 3}
   _pinSound: 69
+  _beepSound: 71
+  _warningSound: 72
+  _slowBeep: 0.85
+  _fastBeep: 0.11
+  _beepCurve: 1.6
+  _beepPitch: {x: 1, y: 1.7}
+  _warningTime: 0.75
+  _flashDecay: 9
   _pin: {fileID: 6401883479637844922}
   _pinPull: {x: -0.08, y: -0.01, z: 0}
-  _pinDuration: 0.25
+  _pinDuration: 0.35
   _lever: {fileID: 924152471272601854}
   _leverOpenEuler: {x: 0, y: 0, z: -75}
   _leverDuration: 0.2
@@ -246,17 +254,22 @@ MonoBehaviour:
   - _renderer: {fileID: 8330915797749492769}
     _materialIndex: 2
   _glowColor: {r: 0.15, g: 0.85, b: 1, a: 1}
-  _armedGlow: 3
-  _peakGlow: 16
-  _slowPulse: 1.5
-  _fastPulse: 9
-  _pulseDepth: 0.45
+  _hotColor: {r: 1, g: 1, b: 1, a: 1}
+  _restGlow: 1.2
+  _flashGlow: 14
+  _warningGlow: 26
   _light: {fileID: 4722124355782029442}
-  _armedLight: 0.4
-  _peakLight: 5
+  _restLight: 0.2
+  _flashLight: 4
+  _warningLight: 9
+  _pulseRoot: {fileID: 619537497682115404}
+  _pulseScale: 0.14
+  _warningShake: 0.004
   _spin: 9
   _glassBreakSpeed: 4
-  _glassSpeedKeep: 0.8
+  _glassReach: 0.8
+  _glassSpeedKeep: 0.85
+  _glassPassTime: 0.07
 --- !u!1001 &1086409225067633831
 PrefabInstance:
   m_ObjectHideFlags: 0

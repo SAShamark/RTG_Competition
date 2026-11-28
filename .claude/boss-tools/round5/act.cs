@@ -1,0 +1,20 @@
+var b = UnityEngine.Object.FindAnyObjectByType<Gameplay.Entities.Characters.Boss.BossMechControl>();
+var camT = UnityEngine.Camera.main.transform;
+UnityEngine.Vector3 origin = camT.position + camT.forward * 11f;
+bool has = UnityEngine.Physics.Raycast(origin, camT.forward, out UnityEngine.RaycastHit aimHit, 90f, -6917, UnityEngine.QueryTriggerInteraction.Ignore);
+UnityEngine.Vector3 aim = has ? aimHit.point : origin + camT.forward * 90f;
+UnityEngine.Vector3 bp = b.transform.position;
+UnityEngine.Vector3 flat = aim - bp; flat.y = 0f;
+float dist = flat.magnitude;
+UnityEngine.Vector3 mid = bp + flat * 0.55f + UnityEngine.Vector3.up * 3.5f;
+UnityEngine.Vector3 sideDir = UnityEngine.Vector3.Cross(UnityEngine.Vector3.up, flat.normalized);
+UnityEngine.Vector3 sidePos = mid + sideDir * (dist * 0.6f + 9f) + UnityEngine.Vector3.up * 5f;
+if (UnityEngine.Physics.Linecast(mid, sidePos, -6917, UnityEngine.QueryTriggerInteraction.Ignore)) sidePos = mid - sideDir * (dist * 0.6f + 9f) + UnityEngine.Vector3.up * 5f;
+if (UnityEngine.Physics.Linecast(mid, sidePos, -6917, UnityEngine.QueryTriggerInteraction.Ignore)) sidePos = bp - flat.normalized * 10f + UnityEngine.Vector3.up * 16f;
+if (act.EndsWith("top")) { sidePos = aim - flat.normalized * 13f + UnityEngine.Vector3.up * 13f; mid = aim + UnityEngine.Vector3.up * 2.5f; }
+System.AppDomain.CurrentDomain.SetData("probeSide", new float[] { sidePos.x, sidePos.y, sidePos.z, mid.x, mid.y, mid.z, 62f });
+System.AppDomain.CurrentDomain.SetData("probeMarks", inMarks);
+System.AppDomain.CurrentDomain.SetData("probePrefix", act);
+System.AppDomain.CurrentDomain.SetData("aimPoint", aim);
+bool ok = act.StartsWith("rocket") ? b.TryLaunchMissiles(aim) : b.TryFire();
+string res = act + " ok=" + ok + " aim=" + aim.ToString("F1") + " hit=" + (has ? aimHit.collider.name + " n=" + aimHit.normal.ToString("F1") : "none") + " dist=" + dist.ToString("F0") + " mode=" + b.Mode;

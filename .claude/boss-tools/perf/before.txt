@@ -1,0 +1,129 @@
+
+## idle frames=193 dt avg=31,9 p95=38,2 max=500,7
+ PlayerLoop: avg=12,46 med=11,95 p95=15,41 max=26,65 sum=2405 calls/f=3,0 maxcalls=3
+ Main Thread: avg=29,25 med=28,09 p95=39,80 max=59,86 sum=5645 calls/f=1,0 maxcalls=1
+ BehaviourUpdate: avg=0,58 med=0,57 p95=0,69 max=0,86 sum=112 calls/f=1,0 maxcalls=1
+ LateBehaviourUpdate: avg=0,30 med=0,29 p95=0,39 max=0,45 sum=59 calls/f=1,0 maxcalls=1
+ Instantiate: avg=0,00 med=0,00 p95=0,00 max=0,00 sum=0 calls/f=0,0 maxcalls=0
+ Destroy: avg=0,00 med=0,00 p95=0,00 max=0,00 sum=0 calls/f=0,0 maxcalls=0
+ Physics.Raycast: avg=0,00 med=0,00 p95=0,00 max=0,02 sum=0 calls/f=0,0 maxcalls=1
+ Physics.RaycastNonAlloc: avg=0,05 med=0,04 p95=0,06 max=0,10 sum=9 calls/f=20,0 maxcalls=20
+ Physics.SphereCastNonAlloc: avg=0,04 med=0,04 p95=0,06 max=0,09 sum=8 calls/f=24,0 maxcalls=24
+ Physics.SphereCast: avg=0,00 med=0,00 p95=0,00 max=0,02 sum=1 calls/f=1,0 maxcalls=1
+ Physics.OverlapSphereNonAlloc: avg=0,00 med=0,00 p95=0,00 max=0,00 sum=0 calls/f=0,0 maxcalls=0
+ Physics.Simulate: avg=0,34 med=0,29 p95=0,54 max=1,40 sum=66 calls/f=1,5 maxcalls=17
+ ParticleSystem.Update: avg=0,65 med=0,62 p95=0,82 max=1,07 sum=125 calls/f=1,0 maxcalls=1
+ GC Allocated In Frame: avg=511,30 med=501,44 p95=514,50 max=1892,91 sum=98680 calls/f=1,0 maxcalls=1
+ SetPass Calls Count: avg=344,07 med=346,00 p95=352,00 max=356,00 sum=66405 calls/f=1,0 maxcalls=1
+ Triangles Count: avg=727942,30 med=731733,00 p95=731823,00 max=731881,00 sum=140492900 calls/f=1,0 maxcalls=1
+ Gfx.WaitForPresentOnGfxThread: avg=0,00 med=0,00 p95=0,00 max=0,00 sum=0 calls/f=0,0 maxcalls=0
+ ParticleSystem.Draw: avg=0,15 med=0,14 p95=0,22 max=0,37 sum=29 calls/f=177,9 maxcalls=185
+ ParticleSystem.EndUpdateAll: avg=0,22 med=0,21 p95=0,31 max=0,35 sum=43 calls/f=7,0 maxcalls=7
+ census max: psAlive=324 particles=3783 lights=111 fires=23 strikes=0 decals=0 frost=0 puddles=0
+## meteors frames=354 dt avg=39,6 p95=64,8 max=104,7
+ PlayerLoop: avg=17,52 med=16,86 p95=25,87 max=52,13 sum=6202 calls/f=3,0 maxcalls=3
+ Main Thread: avg=39,59 med=35,25 p95=64,14 max=100,80 sum=14015 calls/f=1,0 maxcalls=1
+ BehaviourUpdate: avg=1,64 med=0,98 p95=6,99 max=16,93 sum=582 calls/f=1,0 maxcalls=1
+ LateBehaviourUpdate: avg=0,32 med=0,31 p95=0,41 max=0,66 sum=113 calls/f=1,0 maxcalls=1
+ Instantiate: avg=0,76 med=0,00 p95=5,78 max=21,43 sum=270 calls/f=0,2 maxcalls=4
+ Destroy: avg=0,00 med=0,00 p95=0,00 max=0,12 sum=1 calls/f=0,0 maxcalls=1
+ Physics.Raycast: avg=0,01 med=0,00 p95=0,03 max=0,06 sum=3 calls/f=0,5 maxcalls=1
+ Physics.RaycastNonAlloc: avg=0,04 med=0,04 p95=0,06 max=0,10 sum=16 calls/f=20,3 maxcalls=27
+ Physics.SphereCastNonAlloc: avg=0,05 med=0,05 p95=0,08 max=0,11 sum=19 calls/f=24,5 maxcalls=26
+ Physics.SphereCast: avg=0,00 med=0,00 p95=0,00 max=0,01 sum=1 calls/f=1,0 maxcalls=1
+ Physics.OverlapSphereNonAlloc: avg=0,00 med=0,00 p95=0,00 max=0,14 sum=1 calls/f=0,1 maxcalls=2
+ Physics.Simulate: avg=0,53 med=0,48 p95=0,99 max=2,58 sum=189 calls/f=2,0 maxcalls=6
+ ParticleSystem.Update: avg=1,90 med=2,04 p95=2,56 max=3,49 sum=673 calls/f=1,0 maxcalls=1
+ GC Allocated In Frame: avg=503,60 med=501,49 p95=518,74 max=540,37 sum=178274 calls/f=1,0 maxcalls=1
+ SetPass Calls Count: avg=483,74 med=515,00 p95=533,00 max=545,00 sum=171244 calls/f=1,0 maxcalls=1
+ Triangles Count: avg=772915,60 med=760643,00 p95=812905,00 max=830853,00 sum=273612100 calls/f=1,0 maxcalls=1
+ Gfx.WaitForPresentOnGfxThread: avg=0,00 med=0,00 p95=0,00 max=0,00 sum=0 calls/f=0,0 maxcalls=0
+ ParticleSystem.Draw: avg=0,32 med=0,34 p95=0,42 max=0,57 sum=113 calls/f=371,0 maxcalls=453
+ ParticleSystem.EndUpdateAll: avg=0,59 med=0,65 p95=0,84 max=1,75 sum=210 calls/f=7,0 maxcalls=7
+ census max: psAlive=952 particles=11414 lights=145 fires=49 strikes=10 decals=10 frost=0 puddles=0
+## fireRockets frames=350 dt avg=37,1 p95=54,3 max=69,4
+ PlayerLoop: avg=17,31 med=16,86 p95=20,33 max=32,32 sum=6057 calls/f=3,0 maxcalls=3
+ Main Thread: avg=37,08 med=34,57 p95=54,08 max=67,23 sum=12978 calls/f=1,0 maxcalls=1
+ BehaviourUpdate: avg=1,15 med=1,07 p95=1,43 max=10,65 sum=402 calls/f=1,0 maxcalls=1
+ LateBehaviourUpdate: avg=0,33 med=0,31 p95=0,42 max=0,55 sum=114 calls/f=1,0 maxcalls=1
+ Instantiate: avg=0,04 med=0,00 p95=0,00 max=6,14 sum=12 calls/f=0,0 maxcalls=2
+ Destroy: avg=0,00 med=0,00 p95=0,00 max=0,00 sum=0 calls/f=0,0 maxcalls=0
+ Physics.Raycast: avg=0,00 med=0,00 p95=0,00 max=0,01 sum=0 calls/f=0,0 maxcalls=1
+ Physics.RaycastNonAlloc: avg=0,05 med=0,04 p95=0,06 max=0,14 sum=17 calls/f=21,0 maxcalls=32
+ Physics.SphereCastNonAlloc: avg=0,06 med=0,06 p95=0,08 max=0,15 sum=21 calls/f=24,0 maxcalls=24
+ Physics.SphereCast: avg=0,00 med=0,00 p95=0,00 max=0,01 sum=1 calls/f=1,0 maxcalls=1
+ Physics.OverlapSphereNonAlloc: avg=0,00 med=0,00 p95=0,00 max=0,04 sum=0 calls/f=0,0 maxcalls=1
+ Physics.Simulate: avg=0,39 med=0,39 p95=0,58 max=0,85 sum=136 calls/f=1,9 maxcalls=4
+ ParticleSystem.Update: avg=2,14 med=2,08 p95=2,49 max=2,96 sum=748 calls/f=1,0 maxcalls=1
+ GC Allocated In Frame: avg=503,30 med=501,65 p95=506,91 max=533,96 sum=176156 calls/f=1,0 maxcalls=1
+ SetPass Calls Count: avg=511,55 med=511,00 p95=531,00 max=545,00 sum=179043 calls/f=1,0 maxcalls=1
+ Triangles Count: avg=747376,80 med=746539,00 p95=759287,00 max=770963,00 sum=261581900 calls/f=1,0 maxcalls=1
+ Gfx.WaitForPresentOnGfxThread: avg=0,00 med=0,00 p95=0,00 max=0,00 sum=0 calls/f=0,0 maxcalls=0
+ ParticleSystem.Draw: avg=0,35 med=0,34 p95=0,44 max=0,59 sum=123 calls/f=403,7 maxcalls=451
+ ParticleSystem.EndUpdateAll: avg=0,72 med=0,70 p95=0,91 max=1,07 sum=253 calls/f=7,0 maxcalls=8
+ census max: psAlive=960 particles=12092 lights=150 fires=50 strikes=11 decals=22 frost=0 puddles=0
+## cryo frames=417 dt avg=36,0 p95=62,4 max=77,1
+ PlayerLoop: avg=16,09 med=15,50 p95=22,11 max=35,65 sum=6711 calls/f=3,0 maxcalls=3
+ Main Thread: avg=35,94 med=33,40 p95=62,87 max=77,16 sum=14988 calls/f=1,0 maxcalls=1
+ BehaviourUpdate: avg=1,24 med=1,09 p95=1,40 max=9,96 sum=516 calls/f=1,0 maxcalls=1
+ LateBehaviourUpdate: avg=0,31 med=0,30 p95=0,37 max=0,50 sum=128 calls/f=1,0 maxcalls=1
+ Instantiate: avg=0,11 med=0,00 p95=0,00 max=6,32 sum=48 calls/f=0,7 maxcalls=51
+ Destroy: avg=0,01 med=0,00 p95=0,00 max=0,28 sum=3 calls/f=0,0 maxcalls=1
+ Physics.Raycast: avg=0,00 med=0,00 p95=0,00 max=0,14 sum=1 calls/f=0,8 maxcalls=65
+ Physics.RaycastNonAlloc: avg=0,04 med=0,04 p95=0,06 max=0,08 sum=18 calls/f=20,7 maxcalls=32
+ Physics.SphereCastNonAlloc: avg=0,04 med=0,04 p95=0,06 max=0,11 sum=17 calls/f=24,0 maxcalls=24
+ Physics.SphereCast: avg=0,00 med=0,00 p95=0,00 max=0,03 sum=1 calls/f=1,0 maxcalls=1
+ Physics.OverlapSphereNonAlloc: avg=0,00 med=0,00 p95=0,00 max=0,10 sum=0 calls/f=0,0 maxcalls=2
+ Physics.Simulate: avg=0,36 med=0,35 p95=0,59 max=1,12 sum=151 calls/f=1,8 maxcalls=4
+ ParticleSystem.Update: avg=1,52 med=1,47 p95=2,25 max=2,76 sum=635 calls/f=1,0 maxcalls=1
+ GC Allocated In Frame: avg=504,37 med=501,85 p95=527,12 max=605,28 sum=210321 calls/f=1,0 maxcalls=1
+ SetPass Calls Count: avg=570,44 med=554,00 p95=711,00 max=746,00 sum=237872 calls/f=1,0 maxcalls=1
+ Triangles Count: avg=810885,40 med=823433,00 p95=828851,00 max=836264,00 sum=338139200 calls/f=1,0 maxcalls=1
+ Gfx.WaitForPresentOnGfxThread: avg=0,00 med=0,00 p95=0,00 max=0,00 sum=0 calls/f=0,0 maxcalls=0
+ ParticleSystem.Draw: avg=0,29 med=0,28 p95=0,44 max=0,83 sum=123 calls/f=375,2 maxcalls=581
+ ParticleSystem.EndUpdateAll: avg=0,52 med=0,51 p95=0,77 max=1,10 sum=216 calls/f=7,0 maxcalls=8
+ census max: psAlive=944 particles=11252 lights=138 fires=50 strikes=12 decals=22 frost=12 puddles=0
+## hose frames=292 dt avg=41,2 p95=65,1 max=84,5
+ PlayerLoop: avg=20,98 med=20,51 p95=26,72 max=46,15 sum=6127 calls/f=3,0 maxcalls=3
+ Main Thread: avg=41,19 med=37,72 p95=65,64 max=84,53 sum=12026 calls/f=1,0 maxcalls=1
+ BehaviourUpdate: avg=7,42 med=7,31 p95=13,27 max=29,19 sum=2167 calls/f=1,0 maxcalls=1
+ LateBehaviourUpdate: avg=0,68 med=0,69 p95=0,85 max=1,16 sum=198 calls/f=1,0 maxcalls=1
+ Instantiate: avg=0,04 med=0,00 p95=0,18 max=1,59 sum=10 calls/f=0,2 maxcalls=16
+ Destroy: avg=0,01 med=0,00 p95=0,00 max=1,13 sum=3 calls/f=0,0 maxcalls=1
+ Physics.Raycast: avg=0,06 med=0,05 p95=0,18 max=0,24 sum=19 calls/f=49,1 maxcalls=317
+ Physics.RaycastNonAlloc: avg=0,05 med=0,05 p95=0,07 max=0,18 sum=15 calls/f=30,0 maxcalls=35
+ Physics.SphereCastNonAlloc: avg=0,04 med=0,04 p95=0,04 max=0,10 sum=11 calls/f=24,0 maxcalls=24
+ Physics.SphereCast: avg=0,00 med=0,00 p95=0,00 max=0,03 sum=1 calls/f=1,0 maxcalls=1
+ Physics.OverlapSphereNonAlloc: avg=0,05 med=0,04 p95=0,16 max=0,25 sum=16 calls/f=51,6 maxcalls=317
+ Physics.Simulate: avg=0,44 med=0,42 p95=0,67 max=0,92 sum=128 calls/f=2,1 maxcalls=4
+ ParticleSystem.Update: avg=1,42 med=1,44 p95=2,01 max=3,06 sum=414 calls/f=1,0 maxcalls=1
+ GC Allocated In Frame: avg=547,21 med=502,11 p95=526,24 max=2613,92 sum=159784 calls/f=1,0 maxcalls=1
+ SetPass Calls Count: avg=445,65 med=436,00 p95=549,00 max=571,00 sum=130131 calls/f=1,0 maxcalls=1
+ Triangles Count: avg=746973,30 med=739115,00 p95=825063,00 max=828499,00 sum=218116200 calls/f=1,0 maxcalls=1
+ Gfx.WaitForPresentOnGfxThread: avg=0,00 med=0,00 p95=0,00 max=0,00 sum=0 calls/f=0,0 maxcalls=0
+ ParticleSystem.Draw: avg=0,19 med=0,18 p95=0,26 max=0,38 sum=55 calls/f=245,6 maxcalls=360
+ ParticleSystem.EndUpdateAll: avg=0,27 med=0,27 p95=0,36 max=0,48 sum=80 calls/f=7,0 maxcalls=8
+ census max: psAlive=536 particles=7755 lights=125 fires=50 strikes=0 decals=70 frost=12 puddles=24
+## all frames=338 dt avg=59,1 p95=86,9 max=106,9
+ PlayerLoop: avg=32,87 med=32,65 p95=47,14 max=85,67 sum=11109 calls/f=3,0 maxcalls=3
+ Main Thread: avg=59,13 med=54,83 p95=85,72 max=103,52 sum=19985 calls/f=1,0 maxcalls=1
+ BehaviourUpdate: avg=15,69 med=15,26 p95=25,71 max=35,57 sum=5304 calls/f=1,0 maxcalls=1
+ LateBehaviourUpdate: avg=0,53 med=0,53 p95=0,71 max=1,40 sum=178 calls/f=1,0 maxcalls=1
+ Instantiate: avg=0,76 med=0,00 p95=5,83 max=15,56 sum=256 calls/f=0,2 maxcalls=4
+ Destroy: avg=0,00 med=0,00 p95=0,00 max=0,12 sum=1 calls/f=0,0 maxcalls=1
+ Physics.Raycast: avg=0,04 med=0,04 p95=0,07 max=0,14 sum=14 calls/f=13,4 maxcalls=155
+ Physics.RaycastNonAlloc: avg=0,05 med=0,05 p95=0,07 max=0,20 sum=17 calls/f=25,4 maxcalls=102
+ Physics.SphereCastNonAlloc: avg=0,05 med=0,05 p95=0,07 max=0,09 sum=16 calls/f=24,4 maxcalls=26
+ Physics.SphereCast: avg=0,00 med=0,00 p95=0,00 max=0,01 sum=1 calls/f=1,0 maxcalls=1
+ Physics.OverlapSphereNonAlloc: avg=0,04 med=0,03 p95=0,08 max=0,14 sum=13 calls/f=13,8 maxcalls=195
+ Physics.Simulate: avg=0,70 med=0,61 p95=1,26 max=2,04 sum=236 calls/f=3,0 maxcalls=6
+ ParticleSystem.Update: avg=2,05 med=2,11 p95=2,75 max=4,47 sum=692 calls/f=1,0 maxcalls=1
+ GC Allocated In Frame: avg=508,88 med=502,72 p95=537,64 max=1031,82 sum=172000 calls/f=1,0 maxcalls=1
+ SetPass Calls Count: avg=583,07 med=597,00 p95=669,00 max=688,00 sum=197077 calls/f=1,0 maxcalls=1
+ Triangles Count: avg=775315,70 med=767941,00 p95=829087,00 max=843167,00 sum=262056700 calls/f=1,0 maxcalls=1
+ Gfx.WaitForPresentOnGfxThread: avg=0,00 med=0,00 p95=0,00 max=0,00 sum=0 calls/f=0,0 maxcalls=0
+ ParticleSystem.Draw: avg=0,34 med=0,35 p95=0,50 max=0,91 sum=116 calls/f=426,2 maxcalls=595
+ ParticleSystem.EndUpdateAll: avg=0,61 med=0,63 p95=0,85 max=1,18 sum=205 calls/f=7,1 maxcalls=8
+ census max: psAlive=1031 particles=13356 lights=156 fires=74 strikes=12 decals=70 frost=0 puddles=26
+shots=21 log= fireRockets=True cryo=True fireRockets2=True cryo2=False
+ERRORS: 

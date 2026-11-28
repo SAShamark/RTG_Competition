@@ -1,4 +1,5 @@
 using System;
+using Services.Audio;
 using UnityEngine;
 
 namespace Gameplay.Entities.Interactive.Items
@@ -11,9 +12,11 @@ namespace Gameplay.Entities.Interactive.Items
         [SerializeField] private Material _glow;
         [SerializeField] private ElementProjectile _projectile;
         [SerializeField] private ParticleSystem _muzzleFlash;
+        [SerializeField] private SoundType _shotSound = SoundType.ItemThrow;
 
         public Material Glow => _glow;
         public ElementProjectile Projectile => _projectile;
+        public SoundType ShotSound => _shotSound;
 
         public void PlayMuzzleFlash() => _muzzleFlash.Play(true);
 

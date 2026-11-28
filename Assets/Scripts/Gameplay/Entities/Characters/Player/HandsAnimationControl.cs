@@ -15,6 +15,7 @@ namespace Gameplay.Entities.Characters.Player
         Reach = 6,
         Toss = 7,
         ThumbPress = 8,
+        PullPin = 9,
     }
 
     [Serializable]
@@ -154,6 +155,20 @@ namespace Gameplay.Entities.Characters.Player
         [SerializeField] private float _thumbPressDuration = 0.4f;
         [SerializeField] private float _thumbPressContactTime = 0.1f;
 
+        [Header("Pin pull")]
+        [SerializeField] private float _pinPullDuration = 0.8f;
+        [SerializeField] private float _pinGrabTime = 0.22f;
+        [SerializeField] private float _pinPullContactTime = 0.34f;
+        [SerializeField] private float _pinYankTime = 0.12f;
+        [SerializeField] private Vector3 _pinYankOffset = new(-0.2f, -0.06f, -0.1f);
+        [SerializeField] private Vector3 _pinPresentOffset = new(-0.07f, 0.06f, 0.02f);
+        [SerializeField] private float _pinRoll = 70f;
+
+        private Transform _pin;
+        private Vector3 _pinGrip;
+        private Quaternion _pinAim = Quaternion.identity;
+        private float _pinWeight;
+        private bool _isPinGripped;
         private float _thumbPress;
         private bool _hasAimPose;
         private Vector3 _handAimPosition;
@@ -318,6 +333,8 @@ namespace Gameplay.Entities.Characters.Player
             _reachWeight = 0f;
             _tossPitch = 0f;
             _thumbPress = 0f;
+            _pinWeight = 0f;
+            _isPinGripped = false;
 
             _sprayKick = Mathf.MoveTowards(_sprayKick, 0f, deltaTime * _sprayKickDecay);
             _aimBlend = Mathf.MoveTowards(_aimBlend, _isAiming ? 1f : 0f, deltaTime * _aimSpeed);
@@ -379,13 +396,14 @@ namespace Gameplay.Entities.Characters.Player
             float gripTarget = twoHands * (1f - _reachWeight);
             _gripBlend = Mathf.MoveTowards(_gripBlend, gripTarget, deltaTime * (gripTarget < _gripBlend ? _toolBlendSpeed : _gripBlendSpeed));
             float gripWeight = Easing.Smooth(_gripBlend);
-            SetLeftFist(gripWeight > _fistSwing || hasCarryGrips || (isSwingingFists && !isLeftReaching) || (isReachClosed && isLeftReaching));
+            SetLeftFist(gripWeight > _fistSwing || hasCarryGrips || (isSwingingFists && !isLeftReaching) || (isReachClosed && isLeftReaching) || _isPinGripped);
             SetRightFist(isHolding || hasCarryGrips || (isSwingingFists && free > _fistSwing) || (isReachClosed && !isLeftReaching));
 
             _leftHand.localPosition = left;
             _rightHand.localPosition = right;
             _leftHand.localRotation = Quaternion.Euler(leftEuler);
             _rightHand.localRotation = Quaternion.Euler(rightEuler);
+            _leftHand.localRotation = Quaternion.Slerp(_leftHand.localRotation, _pinAim, _pinWeight);
             if (pose > 0f)
             {
                 Quaternion held = _hasAimPose ? Quaternion.Slerp(_handRotation, _handAimRotation, _stance) : _handRotation;
@@ -508,6 +526,41 @@ namespace Gameplay.Entities.Characters.Player
             };
         }
 
+        public void PlayPinPull(Transform pin, Action onContact)
+        {
+            _pin = pin;
+            _gesture = new GestureState
+            {
+                Type = HandGesture.PullPin,
+                Duration = _pinPullDuration,
+                ContactTime = _pinPullContactTime,
+                OnContact = onContact,
+                IsLeft = true,
+            };
+        }
+
+        // The off hand closes on the ring, yanks it away sideways and carries it off screen while the grenade is presented a little higher.
+        private void ApplyPinPull(float t, ref Vector3 left, ref Vector3 right)
+        {
+            float grab = Easing.OutQuad(Mathf.Clamp01(t / _pinGrabTime));
+            float yankEnd = _gesture.ContactTime + _pinYankTime;
+            float back = Easing.Smooth(Mathf.InverseLerp(yankEnd, _gesture.Duration, t));
+            float weight = grab * (1f - back);
+            right += _pinPresentOffset * weight;
+
+            if (t < _gesture.ContactTime && _pin != null)
+            {
+                _pinGrip = _leftHand.parent.InverseTransformPoint(_pin.position);
+            }
+
+            float yank = Easing.OutCubic(Mathf.Clamp01((t - _gesture.ContactTime) / _pinYankTime));
+            Vector3 grip = _pinGrip + _pinYankOffset * yank;
+            _pinAim = Quaternion.LookRotation((grip - _leftRest).normalized) * Quaternion.Euler(0f, 0f, _pinRoll);
+            left = Vector3.Lerp(left, grip - _pinAim * _fistCenter, weight);
+            _pinWeight = weight;
+            _isPinGripped = t >= _pinGrabTime && back < 0.5f;
+        }
+
         public void SetChopVariant(bool isAlternate)
         {
             _isChopAlternate = isAlternate;
@@ -613,6 +666,17 @@ namespace Gameplay.Entities.Characters.Player
             if (_gesture.Type == HandGesture.Toss)
             {
                 ApplyToss(t, ref right);
+                if (t >= _gesture.Duration)
+                {
+                    _gesture = default;
+                }
+
+                return;
+            }
+
+            if (_gesture.Type == HandGesture.PullPin)
+            {
+                ApplyPinPull(t, ref left, ref right);
                 if (t >= _gesture.Duration)
                 {
                     _gesture = default;

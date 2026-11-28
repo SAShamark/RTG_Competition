@@ -105,9 +105,9 @@ MonoBehaviour:
   _power: 4
   _shockLift: 0.3
   _frostOffset: 0.1
-  _impactSound: 59
+  _impactSound: 88
   _frost: {fileID: 0}
-  _impactEffect: {fileID: 0}
+  _impactEffect: {fileID: 4531428120793640351, guid: 434a8415663b6f146ae63a4c59002f21, type: 3}
   _effectOffset: 0.15
 --- !u!1 &3603616066931191821
 GameObject:

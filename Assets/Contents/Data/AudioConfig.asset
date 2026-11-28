@@ -560,14 +560,208 @@ MonoBehaviour:
   - _type: 69
     _clips:
     - {fileID: 8300000, guid: 9f1991fb3d7df384ba887f4fa6576e96, type: 3}
-    _volume: 0.8
-    _pitch: {x: 0.95, y: 1.05}
+    _volume: 0.9
+    _pitch: {x: 0.96, y: 1.04}
     _spatialBlend: 0
     _maxDistance: 25
   - _type: 70
     _clips:
     - {fileID: 8300000, guid: 3bba35d654b20b9448fc7b66bb720e78, type: 3}
     _volume: 1
+    _pitch: {x: 0.96, y: 1.04}
+    _spatialBlend: 0.85
+    _maxDistance: 60
+  - _type: 80
+    _clips:
+    - {fileID: 8300000, guid: c3ec9df91789ea04a99630be68e090a3, type: 3}
+    _volume: 0.8
     _pitch: {x: 0.95, y: 1.05}
+    _spatialBlend: 0
+    _maxDistance: 25
+  - _type: 81
+    _clips:
+    - {fileID: 8300000, guid: a892b78d98d3c414c88784d3f3c5680a, type: 3}
+    _volume: 0.8
+    _pitch: {x: 0.95, y: 1.05}
+    _spatialBlend: 0
+    _maxDistance: 25
+  - _type: 82
+    _clips:
+    - {fileID: 8300000, guid: e94235eb3599b1544b3a7970eac19df3, type: 3}
+    _volume: 0.8
+    _pitch: {x: 0.95, y: 1.05}
+    _spatialBlend: 0
+    _maxDistance: 25
+  - _type: 83
+    _clips:
+    - {fileID: 8300000, guid: 16d03836f2889a84f819d0067adc5021, type: 3}
+    _volume: 0.8
+    _pitch: {x: 0.95, y: 1.05}
+    _spatialBlend: 0
+    _maxDistance: 25
+  - _type: 84
+    _clips:
+    - {fileID: 8300000, guid: 25795dad9265d424094f738c13502413, type: 3}
+    _volume: 0.6
+    _pitch: {x: 1, y: 1}
+    _spatialBlend: 0
+    _maxDistance: 25
+  - _type: 85
+    _clips:
+    - {fileID: 8300000, guid: 391e6b7dec448b744adb427985f0ec3d, type: 3}
+    _volume: 1
+    _pitch: {x: 0.92, y: 1.06}
+    _spatialBlend: 1
+    _maxDistance: 60
+  - _type: 86
+    _clips:
+    - {fileID: 8300000, guid: c5d2b6bbd718bbb468393ecc44f2f252, type: 3}
+    _volume: 0.9
+    _pitch: {x: 0.92, y: 1.08}
+    _spatialBlend: 1
+    _maxDistance: 40
+  - _type: 87
+    _clips:
+    - {fileID: 8300000, guid: 3292aacc556020547b9134ced46ac235, type: 3}
+    _volume: 0.9
+    _pitch: {x: 0.92, y: 1.08}
+    _spatialBlend: 1
+    _maxDistance: 40
+  - _type: 88
+    _clips:
+    - {fileID: 8300000, guid: a60b7aacd442b604e8367d9fa27311e9, type: 3}
+    _volume: 0.9
+    _pitch: {x: 0.92, y: 1.08}
+    _spatialBlend: 1
+    _maxDistance: 40
+  - _type: 89
+    _clips:
+    - {fileID: 8300000, guid: a31bfec3bc9761043b3af41aa41779aa, type: 3}
+    _volume: 0.7
+    _pitch: {x: 1, y: 1}
+    _spatialBlend: 1
+    _maxDistance: 18
+  - _type: 71
+    _clips:
+    - {fileID: 8300000, guid: 665a842acfc57034ba4ff5fd2a95dfed, type: 3}
+    _volume: 0.6
+    _pitch: {x: 1, y: 1}
+    _spatialBlend: 0.7
+    _maxDistance: 30
+  - _type: 72
+    _clips:
+    - {fileID: 8300000, guid: caa41f78321c8ef4a9492fb0820fe501, type: 3}
+    _volume: 0.85
+    _pitch: {x: 1, y: 1}
+    _spatialBlend: 0.7
+    _maxDistance: 35
+  - _type: 73
+    _clips:
+    - {fileID: 8300000, guid: 91a88ba790f936b4092fa1694338fda9, type: 3}
+    _volume: 0.95
+    _pitch: {x: 0.97, y: 1.03}
+    _spatialBlend: 0
+    _maxDistance: 25
+  - _type: 90
+    _clips:
+    - {fileID: 8300000, guid: be253de54e25980418fd5ccd54903779, type: 3}
+    - {fileID: 8300000, guid: d2d606fa58fd3454d8b020b6a41853c2, type: 3}
+    - {fileID: 8300000, guid: 4ed6235ef63af0344878b03a1d40dbb8, type: 3}
+    _volume: 1
+    _pitch: {x: 0.9, y: 1.08}
+    _spatialBlend: 1
+    _maxDistance: 70
+  - _type: 91
+    _clips:
+    - {fileID: 8300000, guid: d1f7f91583aa82f4887820e9272ed2a5, type: 3}
+    _volume: 0.45
+    _pitch: {x: 1, y: 1}
     _spatialBlend: 1
     _maxDistance: 45
+  - _type: 92
+    _clips:
+    - {fileID: 8300000, guid: 2a2d8fb5cf3ae9041b1b8b9bea36e76f, type: 3}
+    _volume: 0.9
+    _pitch: {x: 0.95, y: 1.05}
+    _spatialBlend: 1
+    _maxDistance: 90
+  - _type: 93
+    _clips:
+    - {fileID: 8300000, guid: cc5db15b3499cc84e8b297069e1f8c02, type: 3}
+    _volume: 0.85
+    _pitch: {x: 0.95, y: 1.05}
+    _spatialBlend: 1
+    _maxDistance: 90
+  - _type: 94
+    _clips:
+    - {fileID: 8300000, guid: 9615d166a8ab4ed458df993257c8f108, type: 3}
+    _volume: 0.8
+    _pitch: {x: 1, y: 1}
+    _spatialBlend: 1
+    _maxDistance: 60
+  - _type: 95
+    _clips:
+    - {fileID: 8300000, guid: 896308f5d9b7d8145b58733b337ba930, type: 3}
+    _volume: 0.9
+    _pitch: {x: 1, y: 1}
+    _spatialBlend: 1
+    _maxDistance: 60
+  - _type: 96
+    _clips:
+    - {fileID: 8300000, guid: 99d31676f5932ef44bc247584879bc4d, type: 3}
+    _volume: 0.9
+    _pitch: {x: 1, y: 1}
+    _spatialBlend: 1
+    _maxDistance: 60
+  - _type: 97
+    _clips:
+    - {fileID: 8300000, guid: e595f87ba4b8b26409165b66fc91399d, type: 3}
+    - {fileID: 8300000, guid: b234c050189133344b9282c5fa509e53, type: 3}
+    - {fileID: 8300000, guid: 4b3fd22229887054aa5ee312d11fe5ff, type: 3}
+    _volume: 1
+    _pitch: {x: 0.9, y: 1.1}
+    _spatialBlend: 1
+    _maxDistance: 90
+  - _type: 98
+    _clips:
+    - {fileID: 8300000, guid: d2862f028157d2341b2ea8da368f7377, type: 3}
+    _volume: 0.7
+    _pitch: {x: 1, y: 1}
+    _spatialBlend: 1
+    _maxDistance: 150
+  - _type: 99
+    _clips:
+    - {fileID: 8300000, guid: 64cbbb7ca469f5f45877b7ef1169adcf, type: 3}
+    _volume: 1
+    _pitch: {x: 1, y: 1}
+    _spatialBlend: 0.3
+    _maxDistance: 200
+  - _type: 100
+    _clips:
+    - {fileID: 8300000, guid: 4c2eba6787fde4c4d903f9d51ff568e6, type: 3}
+    _volume: 0.9
+    _pitch: {x: 1, y: 1}
+    _spatialBlend: 0
+    _maxDistance: 200
+  - _type: 101
+    _clips:
+    - {fileID: 8300000, guid: 0bda1d1ded7d36b4ca152a5a83eabd7f, type: 3}
+    _volume: 1
+    _pitch: {x: 0.93, y: 1.07}
+    _spatialBlend: 1
+    _maxDistance: 150
+  - _type: 102
+    _clips:
+    - {fileID: 8300000, guid: 311d2cdd7c8297d42be886070282045a, type: 3}
+    _volume: 0.7
+    _pitch: {x: 0.93, y: 1.07}
+    _spatialBlend: 1
+    _maxDistance: 90
+  - _type: 103
+    _clips:
+    - {fileID: 8300000, guid: 2e3ebbbe36ffcf14b8dee671b9d3ff79, type: 3}
+    - {fileID: 8300000, guid: 6fd29e0528f3dfd47a120094228b0a04, type: 3}
+    _volume: 0.9
+    _pitch: {x: 0.93, y: 1.07}
+    _spatialBlend: 1
+    _maxDistance: 150

@@ -1,0 +1,45 @@
+if (UnityEditor.EditorApplication.isPlaying) return "PLAYING - abort";
+if (UnityEditor.EditorUtility.scriptCompilationFailed) return "COMPILE FAILED";
+string prefabPath = "Assets/Contents/Prefabs/Characters/BossMech.prefab";
+var tyre = UnityEditor.AssetDatabase.LoadAssetAtPath<UnityEngine.GameObject>("Assets/Contents/VFX/Smoke/VFX_TyreSmoke.prefab");
+UnityEngine.ParticleSystem source = null;
+foreach (var ps in tyre.GetComponentsInChildren<UnityEngine.ParticleSystem>(true)) if (ps.name == "Smoke") source = ps;
+if (source == null) return "tyre smoke source not found";
+var go = UnityEditor.PrefabUtility.LoadPrefabContents(prefabPath);
+var control = go.GetComponent<Gameplay.Entities.Characters.Boss.BossMechControl>();
+var so = new UnityEditor.SerializedObject(control);
+so.FindProperty("_locomotion._moveSpeed").floatValue = 1.3f;
+so.FindProperty("_locomotion._acceleration").floatValue = 2.6f;
+so.FindProperty("_locomotion._turnSpeed").floatValue = 38f;
+so.FindProperty("_locomotion._moveCone").floatValue = 75f;
+so.FindProperty("_locomotion._clipTurnRate").floatValue = 28f;
+so.FindProperty("_locomotion._maxCycleSpeed").floatValue = 1.7f;
+so.FindProperty("_audio._fullSpeed").floatValue = 1.3f;
+so.FindProperty("_footsteps._impulseForce").floatValue = 0.5f;
+so.FindProperty("_weapons._recoilImpulse").objectReferenceValue = go.GetComponent<Unity.Cinemachine.CinemachineImpulseSource>();
+so.FindProperty("_weapons._recoilForce").floatValue = 0.7f;
+so.ApplyModifiedPropertiesWithoutUndo();
+int dustCount = 0;
+foreach (var ps in go.GetComponentsInChildren<UnityEngine.ParticleSystem>(true))
+{
+    if (!ps.name.StartsWith("Dust_")) continue;
+    UnityEditor.EditorUtility.CopySerialized(source, ps);
+    UnityEditor.EditorUtility.CopySerialized(source.GetComponent<UnityEngine.ParticleSystemRenderer>(), ps.GetComponent<UnityEngine.ParticleSystemRenderer>());
+    var main = ps.main;
+    main.loop = false; main.playOnAwake = false; main.duration = 1f;
+    main.startLifetime = new UnityEngine.ParticleSystem.MinMaxCurve(2.2f, 3.6f);
+    main.startSpeed = new UnityEngine.ParticleSystem.MinMaxCurve(1.6f, 4.2f);
+    main.startSize = new UnityEngine.ParticleSystem.MinMaxCurve(1.5f, 2.6f);
+    main.simulationSpace = UnityEngine.ParticleSystemSimulationSpace.World;
+    main.maxParticles = 120;
+    var em = ps.emission; em.rateOverTime = 0f; em.rateOverDistance = 0f;
+    em.SetBursts(new[] { new UnityEngine.ParticleSystem.Burst(0f, (short)22), new UnityEngine.ParticleSystem.Burst(0.1f, (short)8) });
+    var sh = ps.shape; sh.enabled = true; sh.shapeType = UnityEngine.ParticleSystemShapeType.Circle; sh.radius = 0.7f; sh.radiusThickness = 0.3f;
+    sh.rotation = new UnityEngine.Vector3(90f, 0f, 0f); sh.position = UnityEngine.Vector3.zero; sh.scale = UnityEngine.Vector3.one;
+    var lim = ps.limitVelocityOverLifetime; lim.enabled = true; lim.dampen = 0.1f; lim.limit = 0.5f;
+    ps.gameObject.SetActive(true);
+    dustCount++;
+}
+UnityEditor.PrefabUtility.SaveAsPrefabAsset(go, prefabPath);
+UnityEditor.PrefabUtility.UnloadPrefabContents(go);
+return "prefab tuned, dust systems=" + dustCount;

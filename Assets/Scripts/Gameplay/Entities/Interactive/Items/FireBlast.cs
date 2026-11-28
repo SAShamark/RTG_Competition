@@ -27,7 +27,7 @@ namespace Gameplay.Entities.Interactive.Items
         [SerializeField, Min(0f)] private float _fadeDuration = 4f;
 
         [Header("Feedback")]
-        [SerializeField] private SoundType _sound = SoundType.FinaleBoom;
+        [SerializeField] private SoundType _sound = SoundType.GunFireBlast;
         [SerializeField] private CinemachineImpulseSource _impulse;
         [SerializeField, Min(0f)] private float _shake = 0.35f;
         [SerializeField] private Light _flash;
@@ -92,7 +92,7 @@ namespace Gameplay.Entities.Interactive.Items
 
         private void LeaveFire(Vector3 center)
         {
-            if (Physics.Raycast(center, Vector3.down, out RaycastHit floor, _dropHeight, _mask, QueryTriggerInteraction.Ignore) && floor.normal.y >= _minFloorNormal)
+            if (GroundProbe.TryFind(center, _dropHeight, _mask, out RaycastHit floor) && floor.normal.y >= _minFloorNormal)
             {
                 _left = Instantiate(_fire, floor.point, Quaternion.identity, transform);
             }

@@ -21,7 +21,7 @@ namespace Gameplay.Entities.Characters.Player
         [SerializeField, Min(0f)] private float _overshoot = 1.6f;
 
         [Header("Sound")]
-        [SerializeField] private SoundType _freezeSound = SoundType.GlassTinkle;
+        [SerializeField] private SoundType _freezeSound = SoundType.PlayerFrozen;
         [SerializeField] private SoundType _thawSound = SoundType.GlassShatter;
 
         private Transform _owner;

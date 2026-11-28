@@ -56,6 +56,14 @@ namespace Gameplay.Entities.Interactive.Items
             }
         }
 
+        public void Prepare(Collider surface, Vector3 point, Vector3 normal)
+        {
+            if (normal.y >= _minFloorNormal && IsGround(surface))
+            {
+                LayTile(point);
+            }
+        }
+
         private bool IsGround(Collider surface) => surface.attachedRigidbody == null && Holds(surface);
 
         private bool Holds(Collider surface)

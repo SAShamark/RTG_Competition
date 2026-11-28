@@ -27,9 +27,12 @@ namespace Gameplay.Entities.Interactive.Items
         private float _time;
         private bool _hasShattered;
 
-        private void Awake()
+        private void Awake() => _block = new MaterialPropertyBlock();
+
+        private void OnEnable()
         {
-            _block = new MaterialPropertyBlock();
+            _time = 0f;
+            _hasShattered = false;
             _scale = Random.Range(_starScale.x, _starScale.y);
             _star.rotation = Random.rotation;
             _star.localScale = Vector3.zero;

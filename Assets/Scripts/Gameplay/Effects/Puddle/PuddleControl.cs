@@ -57,6 +57,21 @@ namespace Gameplay.Effects.Puddle
             return false;
         }
 
+        public static float DepthAt(Vector3 point)
+        {
+            float depth = 0f;
+            foreach (PuddleControl zone in Zones)
+            {
+                if (zone._isBuilt && zone.Covers(point, 0f, 0f))
+                {
+                    Vector3 local = zone.transform.InverseTransformPoint(point);
+                    depth = Mathf.Max(depth, zone._sim.DepthAt(local.x + Half, local.y + Half));
+                }
+            }
+
+            return depth;
+        }
+
         public void Place(Vector3 centre, float size)
         {
             transform.SetPositionAndRotation(centre, Flat);
@@ -95,12 +110,12 @@ namespace Gameplay.Effects.Puddle
                 _sim.Exchange(_north._sim, false);
             }
 
-            if (_west != null && _west.IsDry)
+            if (_west != null && _west._sim.IsResting)
             {
                 _west._sim.Exchange(_sim, true);
             }
 
-            if (_south != null && _south.IsDry)
+            if (_south != null && _south._sim.IsResting)
             {
                 _south._sim.Exchange(_sim, false);
             }
@@ -138,12 +153,16 @@ namespace Gameplay.Effects.Puddle
         {
             Vector3 size = transform.lossyScale;
             _sim.Init(size.x, size.y, IsOpen);
-            Destroy(_map);
-            _map = new Texture2D(_sim.Columns, _sim.Rows, TextureFormat.RGBAFloat, false, true)
+            if (_map == null || _map.width != _sim.Columns || _map.height != _sim.Rows)
             {
-                wrapMode = TextureWrapMode.Clamp,
-                filterMode = FilterMode.Bilinear,
-            };
+                Destroy(_map);
+                _map = new Texture2D(_sim.Columns, _sim.Rows, TextureFormat.RGBAFloat, false, true)
+                {
+                    wrapMode = TextureWrapMode.Clamp,
+                    filterMode = FilterMode.Bilinear,
+                };
+            }
+
             _block ??= new MaterialPropertyBlock();
             _block.SetTexture(WaterMapId, _map);
             _isBuilt = true;

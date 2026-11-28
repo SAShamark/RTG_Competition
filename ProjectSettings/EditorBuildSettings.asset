@@ -8,6 +8,9 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/Location.unity
     guid: 6f0301a28bc78a143bd2cdb39ab28b81
+  - enabled: 1
+    path: Assets/Scenes/BossLevel.unity
+    guid: 14df8f52cf4f84b4f98a86ca7dda6394
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
     com.unity.xr.openxr.settings4: {fileID: 11400000, guid: 5104d4ed6dc8d0d4ba335a7acc226838, type: 2}

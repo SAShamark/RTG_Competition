@@ -1,5 +1,6 @@
 using System;
 using Gameplay.Entities.Interactive;
+using Gameplay.Entities.Interactive.Items;
 using UnityEngine;
 
 namespace Gameplay.Entities.Characters.Player
@@ -76,6 +77,11 @@ namespace Gameplay.Entities.Characters.Player
             for (int i = 0; i < fires.Count && !_shield.IsActive; i++)
             {
                 wanted = Mathf.Max(wanted, fires[i].HeatAt(_target.position));
+            }
+
+            if (!_shield.IsActive)
+            {
+                wanted = Mathf.Max(wanted, ElectricField.ShockAt(_target.position));
             }
 
             float speed = wanted > Heat ? _riseSpeed : _fallSpeed;

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Services;
 using Services.Audio;
 using Unity.Cinemachine;
 using UnityEngine;
@@ -33,23 +34,43 @@ namespace Gameplay.Entities.Interactive.Items
 
         private float _flashPeak;
         private float _time;
+        private bool _hasStarted;
+
+        private void Awake() => _flashPeak = _flash.intensity;
+
+        private void OnEnable()
+        {
+            if (_hasStarted)
+            {
+                Begin();
+            }
+        }
 
         private void Start()
         {
+            _hasStarted = true;
+            Begin();
+        }
+
+        private void Begin()
+        {
             Vector3 center = transform.position;
-            _flashPeak = _flash.intensity;
+            _time = 0f;
             PutOutFires(center);
             Shock(center);
-            Instantiate(_frost, center, Quaternion.identity);
+            PrefabPool.Take(_frost, center, Quaternion.identity);
             AudioService.Instance.PlayAt(_sound, center);
             _impulse.GenerateImpulse();
-            Destroy(gameObject, _lifetime);
         }
 
         private void Update()
         {
             _time += Time.deltaTime;
             _flash.intensity = _flashPeak * (1f - Mathf.Clamp01(_time / _flashDuration));
+            if (_time >= _lifetime)
+            {
+                PrefabPool.Release(gameObject);
+            }
         }
 
         private void PutOutFires(Vector3 center)

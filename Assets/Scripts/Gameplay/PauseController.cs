@@ -12,9 +12,11 @@ namespace Gameplay
     [Serializable]
     public sealed class PauseController
     {
-        private static bool _isRestarting;
+        private static bool _isMenuSkipped;
 
         [SerializeField] private bool _showMenuOnStart = true;
+        [SerializeField] private string _storyScene = "Location";
+        [SerializeField] private string _bossScene = "BossLevel";
 
         private IPopupsManager _popups;
         private FirstPersonController _player;
@@ -42,12 +44,12 @@ namespace Gameplay
             _spawnRotation = player.transform.rotation;
             _popups.PopupShowed += HandlePopupShowed;
             _popups.PopupHidden += HandlePopupHidden;
-            if (_showMenuOnStart && !_isRestarting)
+            if (_showMenuOnStart && !_isMenuSkipped)
             {
                 ShowMenu();
             }
 
-            _isRestarting = false;
+            _isMenuSkipped = false;
         }
 
         public void Dispose()
@@ -125,7 +127,25 @@ namespace Gameplay
         {
             Freeze();
             _menu = _popups.ShowPopup<MainMenuPopup>(PopupTypes.MainMenu);
-            _menu.NewGameChosen += CloseMenu;
+            _menu.NewGameChosen += HandleStoryChosen;
+            _menu.BossLevelChosen += HandleBossLevelChosen;
+        }
+
+        private void HandleStoryChosen() => Enter(_storyScene);
+
+        private void HandleBossLevelChosen() => Enter(_bossScene);
+
+        private void Enter(string scene)
+        {
+            if (SceneManager.GetActiveScene().name == scene)
+            {
+                CloseMenu();
+                return;
+            }
+
+            _isMenuSkipped = true;
+            Application.backgroundLoadingPriority = ThreadPriority.High;
+            SceneManager.LoadSceneAsync(scene);
         }
 
         private void CloseMenu()
@@ -138,7 +158,8 @@ namespace Gameplay
 
         private void ReleaseMenu()
         {
-            _menu.NewGameChosen -= CloseMenu;
+            _menu.NewGameChosen -= HandleStoryChosen;
+            _menu.BossLevelChosen -= HandleBossLevelChosen;
             _menu = null;
         }
 
@@ -163,9 +184,9 @@ namespace Gameplay
 
         private void HandleMainMenuChosen() => Reload(false);
 
-        private void Reload(bool isRestarting)
+        private void Reload(bool isMenuSkipped)
         {
-            _isRestarting = isRestarting;
+            _isMenuSkipped = isMenuSkipped;
             Application.backgroundLoadingPriority = ThreadPriority.High;
             SceneManager.LoadSceneAsync(SceneManager.GetActiveScene().buildIndex);
         }

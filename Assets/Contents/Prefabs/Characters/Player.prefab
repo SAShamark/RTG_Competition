@@ -1877,6 +1877,13 @@ MonoBehaviour:
     _thumbPressEuler: {x: 14, y: 0, z: 0}
     _thumbPressDuration: 0.4
     _thumbPressContactTime: 0.1
+    _pinPullDuration: 0.8
+    _pinGrabTime: 0.22
+    _pinPullContactTime: 0.34
+    _pinYankTime: 0.12
+    _pinYankOffset: {x: -0.2, y: -0.06, z: -0.1}
+    _pinPresentOffset: {x: -0.07, y: 0.06, z: 0.02}
+    _pinRoll: 70
   _heldItem:
     _handSocket: {fileID: 6366772371657729728}
     _bodySocket: {fileID: 7593595491399653420}
@@ -2003,7 +2010,7 @@ MonoBehaviour:
     _growDuration: 0.3
     _meltDuration: 0.4
     _overshoot: 1.6
-    _freezeSound: 63
+    _freezeSound: 73
     _thawSound: 62
   _elementGun:
     _shotInterval: 0.45
@@ -2013,8 +2020,7 @@ MonoBehaviour:
     _aimMask:
       serializedVersion: 2
       m_Bits: 4294967295
-    _shotSound: 58
-    _switchSound: 30
+    _switchSound: 84
   _frostGrenade:
     _throwSpeed: 13
     _throwLift: 2.5

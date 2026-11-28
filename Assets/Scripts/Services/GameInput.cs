@@ -31,6 +31,7 @@ namespace Services
         public static bool IsJumpHeld => Keys.spaceKey.isPressed;
         public static bool PrimaryPressed => Pointer.leftButton.wasPressedThisFrame;
         public static bool IsPrimaryHeld => Pointer.leftButton.isPressed;
+        public static bool SecondaryPressed => Pointer.rightButton.wasPressedThisFrame;
         public static bool InteractPressed => Keys.eKey.wasPressedThisFrame;
         public static bool AltInteractPressed => Keys.qKey.wasPressedThisFrame;
         public static bool ElementSwitchPressed => Keys.rKey.wasPressedThisFrame;

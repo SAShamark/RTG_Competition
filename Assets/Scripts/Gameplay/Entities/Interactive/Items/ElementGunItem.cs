@@ -1,4 +1,5 @@
 using Services;
+using Services.Audio;
 using UnityEngine;
 
 namespace Gameplay.Entities.Interactive.Items
@@ -24,6 +25,7 @@ namespace Gameplay.Entities.Interactive.Items
 
         public Transform Muzzle => _muzzle;
         public ElementProjectile Projectile => _ammo[_index].Projectile;
+        public SoundType ShotSound => _ammo[_index].ShotSound;
 
         public void SelectNext() => Select((_index + 1) % _ammo.Length);
 

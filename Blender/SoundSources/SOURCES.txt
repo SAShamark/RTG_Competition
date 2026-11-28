@@ -1,0 +1,22 @@
+Source recordings for Blender/BossMech_sounds.py. All Creative Commons 0, downloaded from freesound.org (HQ previews).
+Convert to WAV before running the generator: ffmpeg -i x.mp3 -ac 1 -ar 44100 -c:a pcm_s16le x.wav
+
+fs_transformers      https://freesound.org/s/847610/  Transformers Michael Bay Esque Sounds
+fs_mech_step_1       https://freesound.org/s/211957/
+fs_mech_step_2       https://freesound.org/s/213041/
+fs_heavy_impacts     https://freesound.org/s/397596/
+fs_impact_105        https://freesound.org/s/827564/
+fs_impact_110        https://freesound.org/s/827569/
+fs_impact_052        https://freesound.org/s/812718/
+fs_hydraulic_door    https://freesound.org/s/841192/
+fs_hydraulics        https://freesound.org/s/212941/
+fs_scrap_metal       https://freesound.org/s/587443/
+fs_metal_crash_2     https://freesound.org/s/471192/
+fs_crashing_metal    https://freesound.org/s/178202/
+fs_metal_collision   https://freesound.org/s/386798/
+fs_servo_motor       https://freesound.org/s/322021/
+fs_servo_short       https://freesound.org/s/875419/
+fs_robo_walk         https://freesound.org/s/166414/
+fs_explosion_kl      https://freesound.org/s/114050/
+fs_explosion_exp     https://freesound.org/s/869468/
+fs_liquid_gun        https://freesound.org/s/871754/

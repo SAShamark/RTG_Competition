@@ -11,6 +11,7 @@ namespace UI.Popups.Variants.MainMenu
     {
         [Header("Buttons")]
         [SerializeField] private MenuButton _newGame;
+        [SerializeField] private MenuButton _bossLevel;
         [SerializeField] private MenuButton _settings;
         [SerializeField] private MenuButton _exit;
 
@@ -41,6 +42,7 @@ namespace UI.Popups.Variants.MainMenu
         private Action _chosen;
 
         public event Action NewGameChosen;
+        public event Action BossLevelChosen;
 
         private void Awake()
         {
@@ -54,6 +56,8 @@ namespace UI.Popups.Variants.MainMenu
             ApplyIntro();
 
             _newGame.Clicked += HandleNewGame;
+            _bossLevel.Clicked += HandleBossLevel;
+            _bossLevel.Hovered += HandleHovered;
             _settings.Clicked += HandleSettings;
             _settings.Hovered += HandleHovered;
             _exit.Clicked += HandleExit;
@@ -66,6 +70,8 @@ namespace UI.Popups.Variants.MainMenu
         private void OnDestroy()
         {
             _newGame.Clicked -= HandleNewGame;
+            _bossLevel.Clicked -= HandleBossLevel;
+            _bossLevel.Hovered -= HandleHovered;
             _settings.Clicked -= HandleSettings;
             _settings.Hovered -= HandleHovered;
             _exit.Clicked -= HandleExit;
@@ -105,6 +111,8 @@ namespace UI.Popups.Variants.MainMenu
         }
 
         private void HandleNewGame() => Leave(NewGameChosen);
+
+        private void HandleBossLevel() => Leave(BossLevelChosen);
 
         private void HandleSettings()
         {

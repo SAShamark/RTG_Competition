@@ -1,4 +1,5 @@
-import bpy, bmesh, math, sys, os
+import bpy, bmesh, math, sys, os, json
+from bpy_extras.io_utils import axis_conversion
 import numpy as np
 from mathutils import Vector, Matrix
 
@@ -6,7 +7,7 @@ R = 1.4
 ZC = 1.87
 RB = 0.965
 STEP = 7.5
-HEART_FLARE, SHUTTER_SLIDE, HATCH_OPEN = 30.0, 0.44, 100.0
+HEART_FLARE, SHUTTER_SLIDE, HATCH_OPEN = 0.0, 0.0, 100.0
 FRONT_LEG_LON, REAR_LEG_LON = 58.0, 122.0
 HOLE_LON, HOLE_LAT = (120.0, 157.5), (22.5, 60.0)
 OUT_BLEND, OUT_PNG, TEX_DIR, OUT_FBX = sys.argv[sys.argv.index('--') + 1:][:4]
@@ -313,12 +314,19 @@ def add_obj(name, mesh, W, parent):
     return obj
 
 
+# FBX exporter rotates only root objects: root carries the inverse so Unity gets an identity root
+AXIS = axis_conversion(to_forward='-Z', to_up='Y').to_4x4()
 root = bpy.data.objects.new('BossMech', None)
 scene.collection.objects.link(root)
-OBJ_W['BossMech'] = Matrix.Identity(4)
+root.matrix_basis = AXIS.inverted()
+rig = bpy.data.objects.new('Rig', None)
+scene.collection.objects.link(rig)
+rig.parent = root
+rig.matrix_basis = AXIS
+OBJ_W['Rig'] = Matrix.Identity(4)
 
 FF = frame(-Y, X)
-LEGS = (('FR', FRONT_LEG_LON), ('FL', -FRONT_LEG_LON), ('RR', REAR_LEG_LON), ('RL', -REAR_LEG_LON))
+LEGS = (('FL', FRONT_LEG_LON), ('FR', -FRONT_LEG_LON), ('RL', REAR_LEG_LON), ('RR', -REAR_LEG_LON))
 
 
 def ML(lon):
@@ -336,7 +344,13 @@ lathe(bm, FF, [(0.82, 0.42), (0.82, 0.74), (0.78, 0.78), (0.71, 0.78), (0.71, 0.
 lathe(bm, FF, [(0.82, 0.69), (0.85, 0.69), (0.85, 0.75), (0.82, 0.75)], YEL, 32)
 for k in range(12):
     cyl(bm, FF @ RZd(30 * k + 15) @ T((0.745, 0, 0.787)), 0.024, 0.024, 6, MET)
-for sy in (-1, 1):
+# ladder bay
+cbox(bm, FF @ T((0, -0.575, 0.70)), (0.50, 0.17, 0.19), DRK, 0.02)
+box(bm, FF @ T((0, -0.575, 0.796)), (0.42, 0.11, 0.004), CAB)
+box(bm, FF @ T((0, -0.475, 0.74)), (0.44, 0.025, 0.12), MET)
+for sx in (-1, 1):
+    box(bm, FF @ T((sx * 0.235, -0.575, 0.80)), (0.03, 0.15, 0.012), YEL)
+for sy in (1,):
     cbox(bm, FF @ T((0, sy * 0.585, 0.68)), (0.44, 0.17, 0.14), DRK, 0.02)
     for k in range(4):
         box(bm, FF @ T((-0.15 + 0.1 * k, sy * 0.585, 0.75)), (0.06, 0.11, 0.02), GLY)
@@ -409,7 +423,7 @@ for lat in (2, 9, 16):
 
 # missile wells
 MISSILE_W = {}
-for side, sgn in (('R', 1), ('L', -1)):
+for side, sgn in (('L', 1), ('R', -1)):
     l0, l1 = (HOLE_LON[0], HOLE_LON[1]) if sgn > 0 else (-HOLE_LON[1], -HOLE_LON[0])
     well(bm, l0, l1, HOLE_LAT[0], HOLE_LAT[1], 0.33)
     lc, k = (l0 + l1) / 2, 0
@@ -426,14 +440,14 @@ for side, sgn in (('R', 1), ('L', -1)):
         cyl(bm, T(n * 1.0) @ frame(Vector((math.cos(math.radians(lon)), math.sin(math.radians(lon)), 0))),
             0.028, 0.11, 8, YEL)
 
-# top cap, head, railing
+# top cap, neck, railing
 lathe(bm, Matrix.Identity(4), [(0.43, 0.88), (0.43, 0.93), (0.36, 0.99), (0.2, 1.02), (0.2, 1.10), (0.16, 1.13),
                                (0, 1.13)], DRK, 16)
-cbox(bm, T((0, -0.50, 0.98)), (0.70, 0.42, 0.30), DRK, 0.04, (0.88, 0.92))
-cbox(bm, T((0, -0.54, 1.15)), (0.76, 0.46, 0.06), DRK, 0.02)
+NECK = Vector((0, -0.50, 0.87))
+cbox(bm, T((0, -0.46, 0.84)), (0.56, 0.50, 0.10), DRK, 0.03)
+cyl(bm, T((0, -0.50, 0.855)), 0.25, 0.05, 12, DRK)
 for s in (-1, 1):
-    box(bm, T((s * 0.17, -0.70, 0.99)) @ RYd(-15 * s), (0.25, 0.05, 0.085), GLY)
-    lons = [s * (40 + 26.25 * k) for k in range(5)]
+    lons = [s * (62 + 22 * k) for k in range(5)]
     tops = [sdir(l, 0) * 0.60 + Z * 1.12 for l in lons]
     feet = [sdir(l, 0) * 0.43 + Z * 0.92 for l in lons]
     mids = [f.lerp(t, 0.55) for f, t in zip(feet, tops)]
@@ -456,13 +470,13 @@ for s in (-1, 1):
     tube(bm, (s * 0.72, 0, 0.56), (s * 1.0, 0, 0.62), 0.15, 8, DRK)
     cyl(bm, AX((s * 0.86, 0, 0.59)), 0.18, 0.05, 8, YEL)
 
-# hip sockets
+# hip mounts
 for _, lon in LEGS:
-    cbox(bm, ML(lon) @ T((1.0, 0, -0.44)), (0.40, 0.34, 0.34), DRK, 0.05)
-    cbox(bm, ML(lon) @ T((0.90, 0, -0.44)), (0.22, 0.48, 0.48), DRK, 0.06)
-    cbox(bm, ML(lon) @ T((0.93, 0, -0.20)), (0.20, 0.40, 0.10), RED, 0.03)
+    cbox(bm, ML(lon) @ T((0.82, 0, -0.44)), (0.26, 0.50, 0.44), DRK, 0.06)
+    cbox(bm, ML(lon) @ T((0.90, 0, -0.145)), (0.40, 0.50, 0.07), RED, 0.025)
+    cbox(bm, ML(lon) @ T((0.90, 0, -0.735)), (0.40, 0.50, 0.07), DRK, 0.025)
 
-body = add_obj('Body', make_mesh(bm, 'Body'), Matrix.Identity(4), root)
+body = add_obj('Body', make_mesh(bm, 'Body'), Matrix.Identity(4), rig)
 
 # ================= Beacon =================
 bm = bmesh.new()
@@ -470,12 +484,49 @@ lathe(bm, Matrix.Identity(4), [(0.12, 1.13), (0.12, 1.24), (0.09, 1.31), (0, 1.3
 W = T((0, 0, 1.13))
 add_obj('Beacon', make_mesh(bm, 'Beacon', W), W, body)
 
+# ================= Head =================
+bm = bmesh.new()
+cyl(bm, T((0, -0.50, 0.885)), 0.20, 0.05, 12, MET)
+cbox(bm, T((0, -0.50, 1.045)), (0.80, 0.48, 0.30), DRK, 0.05, (0.9, 0.9))
+cbox(bm, T((0, -0.30, 1.06)), (0.60, 0.12, 0.22), MET, 0.02)
+for k in range(4):
+    box(bm, T((-0.21 + 0.14 * k, -0.238, 1.06)), (0.09, 0.012, 0.15), DRK)
+cbox(bm, T((0, -0.66, 0.915)), (0.58, 0.26, 0.10), DRK, 0.02, (1.1, 1.0))
+cbox(bm, T((0, -0.70, 0.862)), (0.46, 0.20, 0.03), MET, 0.01)
+for k in range(6):
+    box(bm, T((-0.20 + 0.08 * k, -0.792, 0.915)), (0.04, 0.02, 0.07), GLO)
+cbox(bm, T((0, -0.64, 1.215)), (0.13, 0.50, 0.13), DRK, 0.03)
+box(bm, T((0, -0.892, 1.215)), (0.04, 0.012, 0.085), GLR)
+for s in (-1, 1):
+    tilt = RYd(-15 * s)
+    cbox(bm, T((s * 0.205, -0.745, 1.05)) @ tilt, (0.33, 0.07, 0.15), YEL, 0.02)
+    box(bm, T((s * 0.205, -0.772, 1.05)) @ tilt, (0.28, 0.03, 0.105), DRK)
+    box(bm, T((s * 0.205, -0.782, 1.05)) @ tilt, (0.26, 0.03, 0.085), GLY)
+    for dz in (-0.018, 0.018):
+        box(bm, T((s * 0.205, -0.798, 1.05)) @ tilt @ T((0, 0, dz)), (0.27, 0.012, 0.01), DRK)
+    box(bm, T((s * 0.30, -0.799, 1.05)) @ tilt, (0.012, 0.014, 0.085), DRK)
+    brow = T((s * 0.225, -0.70, 1.175)) @ RYd(-17 * s) @ RXd(8)
+    cbox(bm, brow, (0.46, 0.36, 0.10), RED, 0.03)
+    box(bm, brow @ T((0, -0.182, -0.02)), (0.44, 0.014, 0.04), YEL)
+    cbox(bm, brow @ T((s * 0.06, 0.02, 0.055)), (0.26, 0.24, 0.03), RED, 0.012)
+    cbox(bm, T((s * 0.43, -0.52, 1.00)), (0.10, 0.42, 0.26), RED, 0.03)
+    cyl(bm, AX((s * 0.49, -0.44, 1.03)), 0.075, 0.06, 10, MET)
+    cyl(bm, AX((s * 0.525, -0.44, 1.03)), 0.04, 0.02, 8, GLY)
+    for k in range(2):
+        box(bm, T((s * 0.482, -0.62 + 0.06 * k, 0.98)), (0.012, 0.03, 0.12), GLO)
+    tip = Vector((s * 0.43, -0.25, 1.52))
+    tube(bm, (s * 0.36, -0.33, 1.18), tip, 0.012, 6, MET)
+    cyl(bm, T((s * 0.365, -0.325, 1.20)), 0.03, 0.06, 6, DRK)
+    cyl(bm, T(tip), 0.022, 0.05, 6, GLR)
+W = T(NECK)
+head = add_obj('Head', make_mesh(bm, 'Head', W), W, body)
+
 # ================= Cockpit doors =================
 bm = bmesh.new()
-sector(bm, FF, 0.44, 0.88, 16, 74, 0.835, 0.895, RED, 6)
-sector(bm, FF, 0.53, 0.80, 22, 68, 0.895, 0.915, RED, 6)
-sector(bm, FF, 0.86, 0.93, 15, 75, 0.825, 0.91, YEL, 6)
-sector(bm, FF, 0.44, 0.49, 15, 75, 0.83, 0.905, DRK, 6)
+sector(bm, FF, 0.44, 0.88, 19, 71, 0.835, 0.895, RED, 6)
+sector(bm, FF, 0.53, 0.80, 25, 65, 0.895, 0.915, RED, 6)
+sector(bm, FF, 0.86, 0.93, 18, 72, 0.825, 0.91, YEL, 6)
+sector(bm, FF, 0.44, 0.49, 18, 72, 0.83, 0.905, DRK, 6)
 G = FF @ RZd(45)
 cbox(bm, G @ T((0.56, 0, 0.92)), (0.24, 0.18, 0.04), MET, 0.012)
 for dx, dy in ((-0.07, -0.05), (-0.07, 0.05), (0.07, -0.05), (0.07, 0.05)):
@@ -496,27 +547,29 @@ for k in range(4):
     add_obj(f'CockpitPetal_{k}', petal_mesh, Gk @ PETAL_LOCAL @ RXd(HEART_FLARE), body)
     add_obj(f'CockpitShutter_{k}', shutter_mesh, Gk @ SHUTTER_LOCAL @ T((0, SHUTTER_SLIDE, 0)), body)
 
-# ================= Ladder =================
-LS = FF @ Vector((0, -0.40, 0.90))
-LG = Vector((0, LS.y - 0.65, -1.87))
-ln = (LG - LS).normalized()
-llen = (LG - LS).length
+# ================= Ladder (two telescopic sections, stowed in the bay) =================
+LADDER_HINGE = FF @ Vector((0, -0.575, 0.80))
+LADDER_UPPER, LADDER_LOWER, LADDER_ANGLE = 0.80, 0.80, 68.0
+LADDER_NEST, LADDER_BACK = 0.02, 0.03
+bm = bmesh.new()
+cyl(bm, AX((0, 0, 0.02)), 0.03, 0.40, 8, MET)
+for sx in (-1, 1):
+    box(bm, T((sx * 0.165, 0, LADDER_UPPER / 2)), (0.04, 0.07, LADDER_UPPER), YEL)
+for k in range(4):
+    box(bm, T((0, 0, 0.12 + 0.2 * k)), (0.33, 0.085, 0.022), DRK)
+W = T(LADDER_HINGE + Vector((0, LADDER_UPPER, 0))) @ frame(-Y, X)
+ladder = add_obj('Ladder', make_mesh(bm, 'Ladder'), W, body)
 bm = bmesh.new()
 for sx in (-1, 1):
-    off = X * (sx * 0.17)
-    bar(bm, LS + off - ln * 0.10, LG + off - ln * 0.03, 0.04, 0.08, YEL)
-    cbox(bm, T(LG + off + Vector((0, 0, 0.025))), (0.09, 0.16, 0.05), DRK, 0.015)
-    bar(bm, LS + off + Vector((0, 0, 0.02)), LS + off + Vector((0, 0.11, 0.02)), 0.04, 0.05, YEL)
-RUNGS = 7
-for k in range(RUNGS):
-    box(bm, T(LS + ln * llen * (k + 0.6) / (RUNGS + 0.4)), (0.34, 0.09, 0.025), DRK)
-box(bm, T(LS + Vector((0, 0.03, 0.05))), (0.40, 0.14, 0.025), MET)
-W = T(LS) @ frame(ln, X)
-add_obj('Ladder', make_mesh(bm, 'Ladder', W), W, body)
+    box(bm, T((sx * 0.125, 0, LADDER_LOWER / 2)), (0.035, 0.05, LADDER_LOWER), YEL)
+    cbox(bm, T((sx * 0.125, 0, LADDER_LOWER - 0.01)), (0.09, 0.12, 0.04), DRK, 0.012)
+for k in range(4):
+    box(bm, T((0, 0, 0.10 + 0.2 * k)), (0.25, 0.07, 0.02), DRK)
+add_obj('LadderLower', make_mesh(bm, 'LadderLower'), W @ T((0, -LADDER_BACK, LADDER_NEST)), ladder)
 
 # ================= Missile hatches + missiles =================
 hatches = []
-for side, sgn in (('R', 1), ('L', -1)):
+for side, sgn in (('L', 1), ('R', -1)):
     l0, l1 = (117, 161) if sgn > 0 else (-161, -117)
     bm = bmesh.new()
     shell(bm, l0, l1, 19, 63.5, P0, 1.022, RED)
@@ -538,10 +591,35 @@ missile_mesh = make_mesh(bm, 'Missile')
 for name, W in MISSILE_W.items():
     add_obj(name, missile_mesh, W, body)
 
+# ================= Mode mechanisms (fire pose is the rest pose) =================
+NOZZLE_MESH = [None]
+NOZZLE_FLARE, NOZZLE_PINCH, FLAP_OPEN, TANK_RAISE, TANK_SPREAD = 14.0, 34.0, 68.0, 80.0, 0.09
+# rear vent flaps: open over the glowing slats in fire mode, shut in water mode
+flap_mesh = None
+for k, lat in enumerate((2, 9, 16)):
+    n = sdir(180, lat)
+    Wf = T(n * 1.0) @ frame(n, X) @ T((0, -0.033, 0))
+    if flap_mesh is None:
+        bm = bmesh.new()
+        cbox(bm, Wf @ T((0, 0.033, 0)), (0.31, 0.066, 0.014), RED, 0.005)
+        box(bm, Wf @ T((0, 0.055, 0.008)), (0.27, 0.012, 0.004), YEL)
+        cyl(bm, Wf @ RYd(90), 0.012, 0.33, 6, MET)
+        flap_mesh = make_mesh(bm, 'ModeFlap', Wf)
+    add_obj(f'ModeFlap_{k}', flap_mesh, Wf @ RXd(FLAP_OPEN), body)
+# water tanks: lie on the top deck in fire mode, stand up and spread in water mode
+for side, sx in (('L', 1), ('R', -1)):
+    Wt = T((sx * 0.27, 0.0, 1.085)) @ frame(Y, X)
+    bm = bmesh.new()
+    lathe(bm, Wt, [(0, 0), (0.045, 0), (0.066, 0.025), (0.066, 0.11), (0.07, 0.11), (0.07, 0.19), (0.066, 0.19),
+                   (0.066, 0.30), (0.05, 0.335), (0.02, 0.345), (0.02, 0.38), (0, 0.38)],
+          [DRK, MET, MET, YEL, GLY, YEL, MET, MET, DRK, MET, MET], 10)
+    cbox(bm, Wt @ T((0, 0.07, 0.03)), (0.10, 0.05, 0.06), DRK, 0.01)
+    add_obj(f'ModeTank_{side}', make_mesh(bm, f'ModeTank_{side}', Wt), Wt, body)
+
 # ================= Guns =================
 GUN_C = Vector((1.30, 0, 0.64))
 GUN_P = Vector((1.03, 0, 0.62))
-for side, mirror in (('R', False), ('L', True)):
+for side, mirror in (('L', False), ('R', True)):
     Fg = T(GUN_C) @ FF
     Fo = Fg @ RZd(22.5)
     bm = bmesh.new()
@@ -567,7 +645,19 @@ for side, mirror in (('R', False), ('L', True)):
                    (0.225, 0.69), (0.185, 0.69), (0.185, 0.56), (0.11, 0.50), (0, 0.50)],
           [DRK, RED, RED, YEL, YEL, YEL, YEL, DRK, DRK, GLO], 8)
     W = T((sx * GUN_C.x, GUN_C.y - 0.31, GUN_C.z)) @ FF
-    add_obj(f'GunBarrel_{side}', make_mesh(bm, f'GunBarrel_{side}', W, mirror), W, gun)
+    barrel = add_obj(f'GunBarrel_{side}', make_mesh(bm, f'GunBarrel_{side}', W, mirror), W, gun)
+
+    # muzzle petals: flared burner in fire mode, pinched nozzle in water mode
+    for k in range(4):
+        Wp = T((sx * GUN_C.x, GUN_C.y, GUN_C.z)) @ FF @ RZd(90 * k + 45) @ T((0.25, 0, 0.66))
+        if NOZZLE_MESH[0] is None:
+            bm = bmesh.new()
+            cbox(bm, Wp @ T((0, 0, 0.085)), (0.026, 0.25, 0.17), YEL, 0.008, (1.0, 0.82))
+            box(bm, Wp @ T((-0.016, 0, 0.09)), (0.006, 0.17, 0.12), GLO)
+            box(bm, Wp @ T((0.016, 0, 0.05)), (0.008, 0.2, 0.03), DRK)
+            cyl(bm, Wp @ RXd(90), 0.022, 0.26, 6, MET)
+            NOZZLE_MESH[0] = make_mesh(bm, 'Nozzle', Wp)
+        add_obj(f'Nozzle_{side}_{k}', NOZZLE_MESH[0], Wp @ RYd(NOZZLE_FLARE), barrel)
 
 # ================= Legs =================
 H, K, A = Vector((1.18, 0, -0.44)), Vector((1.74, 0, -0.20)), Vector((1.90, 0, -1.60))
@@ -633,9 +723,17 @@ tube(bm, PB, PB - pn * plen * 0.6, 0.035, 6, MET)
 ROD_W = T(PB) @ frame(-pn, Y)
 rod_mesh = make_mesh(bm, 'PistonRod', ROD_W)
 
+PY = Vector((0.90, 0, -0.44))
+bm = bmesh.new()
+cyl(bm, T(PY), 0.21, 0.52, 12, MET)
+cyl(bm, T(PY), 0.24, 0.16, 12, YEL)
+cbox(bm, T((1.04, 0, -0.44)), (0.34, 0.36, 0.36), DRK, 0.05)
+hip_mesh = make_mesh(bm, 'Hip', T(PY))
+
 for tag, lon in LEGS:
     M = ML(lon)
-    thigh = add_obj(f'Thigh_{tag}', thigh_mesh, M @ T(H), body)
+    hip = add_obj(f'Hip_{tag}', hip_mesh, M @ T(PY), body)
+    thigh = add_obj(f'Thigh_{tag}', thigh_mesh, M @ T(H), hip)
     shin = add_obj(f'Shin_{tag}', shin_mesh, M @ T(K), thigh)
     add_obj(f'Foot_{tag}', foot_mesh, M @ T(A), shin)
     add_obj(f'PistonCyl_{tag}', piston_mesh, M @ PISTON_W, thigh)
@@ -672,9 +770,9 @@ PARAMS = {
     'Boss_Yellow': dict(color=(0.80, 0.40, 0.02), kind='paint', wear=1.0, wearcol=(0.50, 0.48, 0.46), smooth=0.42, dust=1.0),
     'Boss_Metal': dict(color=(0.36, 0.37, 0.39), kind='metal', wear=1.0, wearcol=(0.62, 0.62, 0.62), smooth=0.5, dust=1.0,
                        metal=1.0),
-    'Boss_GlowOrange': dict(color=(1.0, 0.38, 0.02), kind='glow', smooth=0.8),
-    'Boss_GlowYellow': dict(color=(1.0, 0.72, 0.08), kind='glow', smooth=0.8),
-    'Boss_GlowRed': dict(color=(1.0, 0.03, 0.02), kind='glow', smooth=0.8),
+    'Boss_GlowOrange': dict(color=(0.75, 0.75, 0.75), kind='glow', smooth=0.8),
+    'Boss_GlowYellow': dict(color=(1.0, 1.0, 1.0), kind='glow', smooth=0.8),
+    'Boss_GlowRed': dict(color=(1.0, 1.0, 1.0), kind='glow', smooth=0.8),
     'Boss_Cabin': dict(color=(0.11, 0.10, 0.09), kind='paint', wear=0.6, wearcol=(0.45, 0.44, 0.42), smooth=0.35, dust=0.3),
     'Boss_Seat': dict(color=(0.30, 0.07, 0.03), kind='paint', wear=0.15, wearcol=(0.45, 0.20, 0.10), smooth=0.25, dust=0.3),
 }
@@ -749,7 +847,7 @@ def build_source(mat, P, mode, image):
         L(rgb(P['color'] if glow else (0, 0, 0)), em.inputs['Color'])
         return
     if glow:
-        L(rgb([c * 0.55 for c in P['color']] if mode == 'albedo' else (0.0, P['smooth'], 0.0)), em.inputs['Color'])
+        L(rgb((0.06, 0.06, 0.06) if mode == 'albedo' else (0.0, P['smooth'], 0.0)), em.inputs['Color'])
         return
 
     tc = N('ShaderNodeTexCoord').outputs['Object']
@@ -875,7 +973,12 @@ def tex_node(img):
 
 t_alb, t_emi, t_nrm, t_ms = tex_node(IMG['albedo']), tex_node(IMG['emission']), tex_node(IMG['normal']), tex_node(ms_img)
 nt.links.new(t_alb.outputs['Color'], bsdf.inputs['Base Color'])
-nt.links.new(t_emi.outputs['Color'], bsdf.inputs['Emission Color'])
+tint = nt.nodes.new('ShaderNodeMix')
+tint.data_type, tint.blend_type = 'RGBA', 'MULTIPLY'
+tint.inputs[0].default_value = 1.0
+tint.inputs[7].default_value = (1.0, 0.32, 0.04, 1)
+nt.links.new(t_emi.outputs['Color'], tint.inputs[6])
+nt.links.new(tint.outputs[2], bsdf.inputs['Emission Color'])
 bsdf.inputs['Emission Strength'].default_value = 4.0
 nt.links.new(t_ms.outputs['Color'], bsdf.inputs['Metallic'])
 inv = nt.nodes.new('ShaderNodeMath')
@@ -893,6 +996,274 @@ for o in bake_objs:
     o.data.update()
 for m in MATS:
     bpy.data.materials.remove(m)
+
+# ================= Animation =================
+FPS = 30
+scene.render.fps = FPS
+OB = bpy.data.objects
+REST = {o.name: o.matrix_basis.copy() for o in scene.objects}
+BODY_REST = REST['Body']
+Hm, Km, Am, PYm = H * R, K * R, A * R, PY * R
+H0 = Hm.x - PYm.x
+L1, L2 = (Km - Hm).length, (Am - Km).length
+TH1R = math.atan2(Km.z - Hm.z, Km.x - Hm.x)
+TH2R = math.atan2(Am.z - Km.z, Am.x - Km.x)
+PA_L, PB_L = (PA - H) * R, (PB - K) * R
+HOME = {tag: BODY_REST @ (ML(lon) @ Am) for tag, lon in LEGS}
+LH, LU, LL = LADDER_HINGE * R, LADDER_UPPER * R, LADDER_LOWER * R
+rad, sin, cos, pi = math.radians, math.sin, math.cos, math.pi
+
+
+def RXr(a):
+    return Matrix.Rotation(a, 4, 'X')
+
+
+def RYr(a):
+    return Matrix.Rotation(a, 4, 'Y')
+
+
+def RZr(a):
+    return Matrix.Rotation(a, 4, 'Z')
+
+
+def ss(x):
+    x = max(0.0, min(1.0, x))
+    return x * x * (3 - 2 * x)
+
+
+def seg(f, a, b):
+    return ss((f - a) / (b - a))
+
+
+def solve_leg(tag, lon, Bw, target_w, foot_pitch, out):
+    Binv = Bw.inverted()
+    t = Binv @ target_w
+    py = ML(lon) @ PYm
+    v = t - py
+    hipB = T(py) @ RZr(math.atan2(v.y, v.x))
+    dx, dz = math.hypot(v.x, v.y) - H0, v.z
+    D = max(abs(L1 - L2) + 1e-3, min(L1 + L2 - 1e-3, math.hypot(dx, dz)))
+    al = math.atan2(dz, dx)
+    th1 = al + math.acos(max(-1.0, min(1.0, (L1 * L1 + D * D - L2 * L2) / (2 * L1 * D))))
+    kx, kz = H0 + L1 * cos(th1), L1 * sin(th1)
+    ax, az = H0 + D * cos(al), D * sin(al)
+    th2 = math.atan2(az - kz, ax - kx)
+    thighB = hipB @ T((H0, 0, 0)) @ RYr(-(th1 - TH1R))
+    shinB = hipB @ T((kx, 0, kz)) @ RYr(-(th2 - TH2R))
+    dw = (Bw @ hipB).to_3x3() @ X
+    footW = T(Bw @ (hipB @ Vector((ax, 0, az)))) @ RZr(math.atan2(dw.y, dw.x)) @ RYr(foot_pitch)
+    ycol = hipB.to_3x3() @ Y
+    pa, pb = thighB @ PA_L, shinB @ PB_L
+    out[f'Hip_{tag}'] = hipB
+    out[f'Thigh_{tag}'] = hipB.inverted() @ thighB
+    out[f'Shin_{tag}'] = thighB.inverted() @ shinB
+    out[f'Foot_{tag}'] = shinB.inverted() @ (Binv @ footW)
+    out[f'PistonCyl_{tag}'] = thighB.inverted() @ (T(pa) @ frame(pb - pa, ycol))
+    out[f'PistonRod_{tag}'] = shinB.inverted() @ (T(pb) @ frame(pa - pb, ycol))
+
+
+def base_pose():
+    return dict(pos=Vector((0, 0, 0)), rot=(0.0, 0.0, 0.0), feet={tag: (Vector((0, 0, 0)), 0.0) for tag, _ in LEGS},
+                head=(0.0, 0.0), gun={'L': (0.0, 0.0, 0.0), 'R': (0.0, 0.0, 0.0)}, flare=0.0, slide=0.0,
+                lad=(0.0, 0.0, 0.0), hatch=0.0, flap=0.0, nozzle=0.0, tank=0.0)
+
+
+def apply_pose(P):
+    out = {}
+    rx, ry, rz = P['rot']
+    Bw = T(BODY_REST.translation + P['pos']) @ RZr(rz) @ RYr(ry) @ RXr(rx)
+    out['Body'] = Bw
+    for tag, lon in LEGS:
+        off, pitch = P['feet'][tag]
+        solve_leg(tag, lon, Bw, HOME[tag] + off, pitch, out)
+    out['Head'] = REST['Head'] @ RZr(P['head'][0]) @ RXr(P['head'][1])
+    for side in 'LR':
+        gp, gy, rec = P['gun'][side]
+        out[f'Gun_{side}'] = REST[f'Gun_{side}'] @ RYr(gy) @ RXr(gp)
+        out[f'GunBarrel_{side}'] = REST[f'GunBarrel_{side}'] @ T((0, 0, -rec))
+        out[f'MissileHatch_{side}'] = REST[f'MissileHatch_{side}'] @ RXr(P['hatch'])
+        spread = TANK_SPREAD * R * P['tank'] * (1 if side == 'L' else -1)
+        out[f'ModeTank_{side}'] = REST[f'ModeTank_{side}'] @ T((spread, 0, 0)) @ RXr(rad(TANK_RAISE) * P['tank'])
+        for k in range(4):
+            out[f'Nozzle_{side}_{k}'] = REST[f'Nozzle_{side}_{k}'] @ RYr(-rad(NOZZLE_FLARE + NOZZLE_PINCH) * P['nozzle'])
+    for k in range(3):
+        out[f'ModeFlap_{k}'] = REST[f'ModeFlap_{k}'] @ RXr(-rad(FLAP_OPEN) * P['flap'])
+    for k in range(4):
+        out[f'CockpitPetal_{k}'] = REST[f'CockpitPetal_{k}'] @ RXr(P['flare'])
+        out[f'CockpitShutter_{k}'] = REST[f'CockpitShutter_{k}'] @ T((0, P['slide'], 0))
+    lo, lr, le = P['lad']
+    ang = rad(LADDER_ANGLE) * lr
+    ladB = T(LH + Vector((0, LU * (1 - lo), 0))) @ frame(Vector((0, -cos(ang), -sin(ang))), X)
+    out['Ladder'] = ladB
+    lw = Bw @ ladB
+    down = -(lw.to_3x3() @ Z).z
+    s_min = LADDER_NEST * R
+    s_ground = lw.translation.z / down - LL if down > 0.3 else s_min
+    s_ground = max(s_min, min(LU - 0.12 * R, s_ground))
+    out['LadderLower'] = T((0, -LADDER_BACK * R, s_min + (s_ground - s_min) * le))
+    return out
+
+
+ANIMATED = sorted(apply_pose(base_pose()))
+for name in ANIMATED:
+    OB[name].rotation_mode = 'QUATERNION'
+LASTQ = {}
+
+
+def key(frame, P):
+    for name, M in apply_pose(P).items():
+        o = OB[name]
+        loc, rot, _ = M.decompose()
+        prev = LASTQ.get(name)
+        if prev is not None and prev.dot(rot) < 0:
+            rot.negate()
+        LASTQ[name] = rot.copy()
+        o.location, o.rotation_quaternion = loc, rot
+        o.keyframe_insert('location', frame=frame)
+        o.keyframe_insert('rotation_quaternion', frame=frame)
+
+
+STRIDE, DUTY, LIFT, WALK_FRAMES = 1.2, 0.62, 0.42, 54
+PHASE = {'FR': 0.0, 'RL': 0.08, 'FL': 0.5, 'RR': 0.58}
+CROUCH, FLARE_OPEN, SLIDE_OPEN, RECOIL = 0.28, rad(38), 0.44 * R, 0.26
+
+
+def idle(i, n):
+    P = base_pose()
+    w = 2 * pi * i / n
+    P['pos'] = Vector((0.03 * sin(w), 0, -0.03 * (0.5 - 0.5 * cos(w))))
+    P['rot'] = (rad(0.6) * sin(w), rad(0.5) * sin(2 * w), rad(0.8) * sin(w))
+    P['head'] = (rad(16) * sin(w) + rad(4) * sin(3 * w), rad(3) * (0.5 - 0.5 * cos(2 * w)))
+    P['gun']['L'] = (rad(2.5) * sin(w), rad(1.5) * sin(2 * w), 0.0)
+    P['gun']['R'] = (rad(-2.0) * sin(2 * w), rad(1.2) * sin(w), 0.0)
+    return P
+
+
+def walk_cycle(stride):
+  def walk(i, n):
+      P = base_pose()
+      u = i / n
+      w = 2 * pi * u
+      for tag, lon in LEGS:
+          q = (u + PHASE[tag]) % 1.0
+          if q < DUTY:
+              fwd, lift, pitch = stride * (0.5 - q / DUTY), 0.0, 0.0
+          else:
+              k = (q - DUTY) / (1 - DUTY)
+              fwd, lift = stride * (ss(k) - 0.5), LIFT * sin(pi * k) ** 0.8
+              pitch = rad(14) * sin(2 * pi * k) * (1 - 0.3 * k) * (1 if abs(lon) < 90 else -1)
+          P['feet'][tag] = (Vector((0, -fwd, lift)), pitch)
+      P['pos'] = Vector((0.04 * sin(w + 0.4), 0, -0.035 + 0.03 * cos(2 * w + 2.39)))
+      P['rot'] = (rad(0.8) * sin(2 * w + 1.0), rad(1.6) * sin(w + 0.4), rad(1.8) * sin(w + 0.4))
+      P['head'] = (rad(-1.5) * sin(w), rad(1.0) * sin(2 * w))
+      P['gun']['L'] = (rad(1.8) * sin(2 * w + 0.3), 0.0, 0.0)
+      P['gun']['R'] = (rad(1.8) * sin(2 * w + 0.9), 0.0, 0.0)
+      return P
+
+  return walk
+
+
+def open_state(P, crouch, flare, slide, lo, lr, le, head, gun):
+    P['pos'] = Vector((0, -0.05 * crouch, -CROUCH * crouch))
+    P['rot'] = (rad(2.5) * crouch, 0.0, 0.0)
+    P['flare'], P['slide'], P['lad'] = FLARE_OPEN * flare, SLIDE_OPEN * slide, (lo, lr, le)
+    P['head'] = (0.0, rad(12) * head)
+    P['gun']['L'] = P['gun']['R'] = (rad(7) * gun, 0.0, 0.0)
+    return P
+
+
+def cockpit_open(f, n):
+    flare = 0.15 * seg(f, 18, 26) + 0.85 * seg(f, 30, 56) + 0.05 * sin(pi * seg(f, 56, 68))
+    return open_state(base_pose(), seg(f, 0, 36), flare, seg(f, 50, 72), seg(f, 62, 80), seg(f, 78, 96),
+                      seg(f, 94, 110), seg(f, 36, 80), seg(f, 8, 50))
+
+
+def cockpit_wait(i, n):
+    P = open_state(base_pose(), 1, 1, 1, 1, 1, 1, 1, 1)
+    w = 2 * pi * i / n
+    P['pos'].z -= 0.012 * (0.5 - 0.5 * cos(w))
+    P['head'] = (rad(9) * sin(w), rad(12))
+    return P
+
+
+def cockpit_close(f, n):
+    flare = 1 - seg(f, 58, 84) + 0.04 * sin(pi * seg(f, 84, 92))
+    return open_state(base_pose(), 1 - seg(f, 72, 110), flare, 1 - seg(f, 42, 62), 1 - seg(f, 30, 48),
+                      1 - seg(f, 14, 32), 1 - seg(f, 0, 16), 1 - seg(f, 40, 90), 1 - seg(f, 60, 104))
+
+
+def fire(side):
+    sgn = 1 if side == 'L' else -1
+
+    def fn(i, n):
+        P = base_pose()
+        rec = min(1.0, i / 2) if i <= 2 else 1 - ss((i - 2) / (n - 5))
+        kick = sin(min(1.0, i / 3) * pi / 2) if i < 3 else math.exp(-(i - 3) / 4.0) * cos((i - 3) * 0.9)
+        kick *= 1 - seg(i, n - 5, n)
+        P['gun'][side] = (rad(-5) * kick, rad(1.5) * kick * sgn, RECOIL * max(0.0, rec))
+        P['pos'] = Vector((-0.012 * sgn * kick, 0.02 * kick, 0))
+        P['rot'] = (rad(-0.5) * kick, rad(0.5) * sgn * kick, 0.0)
+        return P
+
+    return fn
+
+
+def hatch_open(i, n):
+    P = base_pose()
+    P['hatch'] = rad(5) * seg(i, 0, 4) + rad(95) * seg(i, 5, 24) + rad(4) * sin(pi * seg(i, 22, 30))
+    return P
+
+
+def hatch_close(i, n):
+    P = base_pose()
+    P['hatch'] = rad(100) * (1 - seg(i, 0, 22)) + rad(2) * sin(pi * seg(i, 22, 28))
+    return P
+
+
+def mode_to_water(i, n):
+    P = base_pose()
+    P['flap'] = seg(i, 0, 12) + 0.06 * sin(pi * seg(i, 12, 18))
+    P['nozzle'] = seg(i, 6, 24) + 0.08 * sin(pi * seg(i, 24, 32))
+    P['tank'] = seg(i, 14, 36) + 0.07 * sin(pi * seg(i, 36, n))
+    return P
+
+
+def mode_to_fire(i, n):
+    P = base_pose()
+    P['tank'] = 1 - seg(i, 0, 20) - 0.05 * sin(pi * seg(i, 20, 28))
+    P['nozzle'] = 1 - seg(i, 10, 28) - 0.1 * sin(pi * seg(i, 28, 36))
+    P['flap'] = 1 - seg(i, 22, 36) - 0.1 * sin(pi * seg(i, 36, n))
+    return P
+
+
+CLIPS = []
+
+
+def add_clip(name, start, n, fn, loop):
+    for i in range(n + 1):
+        key(start + i, fn(i, n))
+    CLIPS.append(dict(name=name, start=start, end=start + n, loop=loop))
+
+
+key(0, base_pose())
+add_clip('Idle', 10, 120, idle, True)
+add_clip('Walk', 140, WALK_FRAMES, walk_cycle(STRIDE), True)
+add_clip('CockpitOpen', 200, 110, cockpit_open, False)
+add_clip('CockpitWait', 320, 90, cockpit_wait, True)
+add_clip('CockpitClose', 420, 110, cockpit_close, False)
+add_clip('Fire_L', 540, 24, fire('L'), False)
+add_clip('Fire_R', 570, 24, fire('R'), False)
+add_clip('HatchOpen', 600, 30, hatch_open, False)
+add_clip('HatchClose', 640, 30, hatch_close, False)
+add_clip('WalkInPlace', 690, WALK_FRAMES, walk_cycle(0.0), True)
+key(760, base_pose())
+add_clip('ModeToWater', 770, 42, mode_to_water, False)
+add_clip('ModeToFire', 820, 42, mode_to_fire, False)
+key(880, base_pose())
+scene.frame_start, scene.frame_end = 0, 880
+with open(os.path.splitext(OUT_BLEND)[0] + '_clips.json', 'w') as fh:
+    json.dump(dict(fps=FPS, clips=CLIPS, walkSpeed=STRIDE / (DUTY * WALK_FRAMES / FPS), stride=STRIDE,
+                   animated=ANIMATED), fh, indent=1)
 
 # ================= Check renders =================
 cam_data = bpy.data.cameras.new('Cam')
@@ -913,59 +1284,46 @@ sun = bpy.data.objects.new('Sun', bpy.data.lights.new('Sun', 'SUN'))
 sun.data.energy, sun.data.angle = 3.5, 0.15
 sun.rotation_euler = (math.radians(52), 0, math.radians(28))
 scene.collection.objects.link(sun)
-gmat = bpy.data.materials.new('GroundPreview')
-gmat.diffuse_color = (0.12, 0.12, 0.13, 1)
-gm = bpy.data.meshes.new('Ground')
-gm.from_pydata([(-40, -40, 0), (40, -40, 0), (40, 40, 0), (-40, 40, 0)], [], [(0, 1, 2, 3)])
-gm.materials.append(gmat)
-ground = bpy.data.objects.new('Ground', gm)
-scene.collection.objects.link(ground)
-scene.cycles.samples = 64
+scene.cycles.samples = 48
 scene.cycles.use_denoising = True
 scene.view_settings.view_transform = 'Standard'
-VW, VH = 800, 700
+VW, VH = 640, 560
 scene.render.resolution_x, scene.render.resolution_y = VW, VH
 VIEWS = [
-    ('persp', Vector((4.2, -10.5, 3.4)), Vector((0, 0, 2.1))),
-    ('rear', Vector((-6.0, 9.0, 6.0)), Vector((0, 0, 2.2))),
+    (0, Vector((3.2, -9.5, 4.6)), Vector((0, -0.3, 2.9))),
+    (140 + 40, Vector((9.5, -5.5, 3.0)), Vector((0, 0, 2.0))),
+    (320, Vector((4.6, -10.0, 3.0)), Vector((0, 0, 1.9))),
+    (812, Vector((-4.6, 8.4, 7.0)), Vector((0, 0, 2.9))),
 ]
 tiles = []
-for name, loc, target in VIEWS:
+for frame, loc, target in VIEWS:
+    scene.frame_set(frame)
     cam.location = loc
     cam.rotation_euler = (target - loc).to_track_quat('-Z', 'Y').to_euler()
-    if name == 'rear':
-        for h in hatches:
-            h.matrix_basis = h.matrix_basis @ RXd(HATCH_OPEN)
-    path = os.path.join(TEX_DIR, f'_boss_{name}.png')
+    path = os.path.join(TEX_DIR, f'_boss_{frame}.png')
     scene.render.filepath = path
     bpy.ops.render.render(write_still=True)
     img = bpy.data.images.load(path)
     tiles.append(np.array(img.pixels[:], dtype=np.float32).reshape(VH, VW, 4))
     bpy.data.images.remove(img)
     os.remove(path)
-    if name == 'rear':
-        for h in hatches:
-            h.matrix_basis = h.matrix_basis @ RXd(-HATCH_OPEN)
-sheet = np.concatenate(tiles, axis=1)
-out = bpy.data.images.new('sheet', VW * 2, VH, alpha=True)
+sheet = np.concatenate([np.concatenate(tiles[2:4], axis=1), np.concatenate(tiles[0:2], axis=1)], axis=0)
+out = bpy.data.images.new('sheet', VW * 2, VH * 2, alpha=True)
 out.pixels.foreach_set(sheet.ravel())
 out.filepath_raw = OUT_PNG
 out.file_format = 'PNG'
 out.save()
 bpy.data.images.remove(out)
-for o in (cam, sun, ground):
+for o in (cam, sun):
     bpy.data.objects.remove(o)
-bpy.data.materials.remove(gmat)
+scene.frame_set(0)
 
 bpy.ops.wm.save_as_mainfile(filepath=OUT_BLEND)
 if OUT_FBX != '-':
-    # exporter rotates only root objects: pre-rotate root so Unity gets an identity root
-    from bpy_extras.io_utils import axis_conversion
-    G = axis_conversion(to_forward='-Z', to_up='Y').to_4x4()
-    root.matrix_basis = G.inverted()
-    body.matrix_basis = G @ body.matrix_basis
     bpy.ops.export_scene.fbx(filepath=OUT_FBX, object_types={'MESH', 'EMPTY'}, use_selection=False,
                              apply_scale_options='FBX_SCALE_UNITS', axis_forward='-Z', axis_up='Y',
                              bake_space_transform=False, mesh_smooth_type='EDGE', add_leaf_bones=False,
-                             bake_anim=False, path_mode='STRIP')
-print('TRIS', TRIS[0], 'MESHES', len(bake_objs))
+                             bake_anim=True, bake_anim_use_all_bones=False, bake_anim_use_nla_strips=False,
+                             bake_anim_use_all_actions=False, bake_anim_force_startend_keying=True,
+                             bake_anim_step=1.0, bake_anim_simplify_factor=0.0, path_mode='STRIP')
+print('TRIS', TRIS[0], 'MESHES', len(bake_objs), 'ANIMATED', len(ANIMATED))

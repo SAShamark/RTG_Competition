@@ -33,7 +33,7 @@ Shader "FlameAndBlame/FrostZone"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareDepthTexture.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareNormalsTexture.hlsl"
 
-            #define MAX_ZONES 8
+            #define MAX_ZONES 16
 
             half4 _FrostColor;
             half4 _DeepColor;

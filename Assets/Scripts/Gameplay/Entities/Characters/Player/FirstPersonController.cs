@@ -87,6 +87,7 @@ namespace Gameplay.Entities.Characters.Player
         private float _chopAimWeight;
         private bool _isViewTogglePending;
         private bool _returnsToFirstPerson;
+        private bool _isGrenadeCocked;
 
         public event Action<ClutterItem> PropChanged;
 
@@ -98,6 +99,7 @@ namespace Gameplay.Entities.Characters.Player
         public AxeLogic Axe => _axe;
         public ShieldLogic Shield => _shield;
         public FreezeLogic Freezing => _freeze;
+        public FrostGrenadeLogic FrostGrenade => _frostGrenade;
         public CarryLogic Carry => _carry;
         public ItemType HeldItem => _heldItem.HeldItem;
         public PlayerViewLogic View => _view;
@@ -200,6 +202,7 @@ namespace Gameplay.Entities.Characters.Player
             _interactionLogic.Tick();
             HandleInteraction();
             HandlePrimaryAction();
+            HandleGrenadeRelease();
             HandleElementSwitch();
             HandleDrop();
             HandleHotbar();
@@ -615,13 +618,13 @@ namespace Gameplay.Entities.Characters.Player
             {
                 _elementGun.Shoot();
             }
-            else if (HasFreeHands && _frostGrenade.IsArmed)
-            {
-                StartToss(ThrowGrenade);
-            }
             else if (HasFreeHands && _frostGrenade.IsHeld)
             {
-                _frostGrenade.Arm();
+                _isGrenadeCocked = true;
+                if (!_frostGrenade.IsArmed)
+                {
+                    ArmGrenade();
+                }
             }
         }
 
@@ -665,6 +668,32 @@ namespace Gameplay.Entities.Characters.Player
         {
             _heldItem.Drop(_head);
             AudioService.Instance.Play(SoundType.ItemThrow);
+        }
+
+        // The pin comes out while the button goes down; letting go throws, even if that happens before the pull has finished.
+        private void HandleGrenadeRelease()
+        {
+            if (!_isGrenadeCocked || GameInput.IsPrimaryHeld || !CanAct)
+            {
+                return;
+            }
+
+            _isGrenadeCocked = false;
+            if (HasFreeHands && _frostGrenade.IsArmed)
+            {
+                StartToss(ThrowGrenade);
+            }
+        }
+
+        private void ArmGrenade()
+        {
+            if (_view.IsThirdPerson)
+            {
+                _frostGrenade.Arm(null);
+                return;
+            }
+
+            _hands.PlayPinPull(_frostGrenade.Pin, () => _frostGrenade.Arm(_hands.LeftHand));
         }
 
         private void ThrowGrenade()

@@ -1,3 +1,4 @@
+using Gameplay.Entities.Interactive.Items;
 using Gameplay.Cinematics;
 using Gameplay.Dialogue;
 using Gameplay.Entities.Environment;
@@ -37,6 +38,7 @@ namespace Gameplay
         [SerializeField] private ResidentComplaints _complaints = new();
 
         [Header("Mission")]
+        [SerializeField] private bool _hasMission = true;
         [SerializeField] private MissionFlow _mission = new();
         [SerializeField] private EvacuationWindow[] _evacuationWindows;
         [SerializeField, Min(1)] private int _rescueTotal = 3;
@@ -44,6 +46,9 @@ namespace Gameplay
         [Header("Cinematics")]
         [SerializeField] private MissionCinematics _cinematics = new();
         [SerializeField] private float _facadeLinePause = 0.6f;
+
+        [Header("Boss")]
+        [SerializeField] private BossRide _bossRide = new();
 
         [Header("Pause")]
         [SerializeField] private PauseController _pause = new();
@@ -60,46 +65,89 @@ namespace Gameplay
         public void Initialize(UIManager uiManager)
         {
             _screen = (GameplayScreen)uiManager.ScreensManager.GetScreen(ScreenTypes.Gameplay);
-            _screen.SetObjective(_texts[TextId.ObjectiveEnterBuilding]);
             _popups = uiManager.PopupsManager;
             _camera = Camera.main;
 
-            _stats.Init(_screen, _texts);
             _fog.Init();
             _grass.Init();
             _fireHeat.Init(_player.Head, _player.Shield);
             _dialogue.Init(_screen, _player, _playerBody);
             _navigation.Init(_player.Head, _camera, _screen.NavMarker, _texts);
-            _cinematics.Initialize(uiManager, _screen, _player, _camera);
-            _facade.Init(_screen, _texts, _cinematics.HouseFires, _navigation);
+            _cinematics.Initialize(uiManager, _screen, _player, _camera, _hasMission);
+            if (_bossRide.IsConfigured)
+            {
+                _bossRide.Init(_player, _screen, _cinematics.Present);
+            }
 
+            if (_hasMission)
+            {
+                InitMission();
+            }
+            else
+            {
+                _screen.HideObjective();
+            }
+
+            _screen.Init(_player, _fireHeat, _texts, _camera);
+            _cinematics.IntroFinished += HandleIntroFinished;
+            _fireHeat.BurnedOut += _pause.ShowDeath;
+            _pause.Respawned += _fireHeat.Recover;
+            _player.Freezing.Frozen += _fireHeat.Recover;
+
+            bool hasOpening = _cinematics.TryPresentOpening();
+            _pause.Init(_popups, _player);
+            if (!hasOpening)
+            {
+                StartGameplay();
+            }
+        }
+
+        private void InitMission()
+        {
+            _screen.SetObjective(_texts[TextId.ObjectiveEnterBuilding]);
+            _stats.Init(_screen, _texts);
+            _facade.Init(_screen, _texts, _cinematics.HouseFires, _navigation);
             _evacuation = new EvacuationController(_player, _evacuationWindows, _rescueTotal, _cinematics.Throw, _cinematics.Present, _screen, _texts, _dialogue.Library);
             _evacuation.Init();
             _complaints.Init(_screen, _texts, _dialogue.Library);
 
             var puzzles = new PuzzlePresenter(_player, _screen, _popups);
             _mission.Initialize(new MissionContext(_screen, _player, _dialogue, _navigation, _evacuation, puzzles, _texts));
-
-            _screen.Init(_player, _fireHeat, _texts, _camera);
             _radio = new RadioController(_player, _screen, () => _mission.RadioHint);
 
             _mission.EntranceOpened += _cinematics.PlayUncleBurst;
             _mission.Completed += _cinematics.PlayGasBurst;
-            _cinematics.IntroFinished += HandleIntroFinished;
             _cinematics.UncleBurstFinished += HandleUncleBurstFinished;
             _cinematics.GasBurstFinished += _cinematics.PlayFinale;
             _cinematics.FinaleJumpFinished += HandleFinaleJumpFinished;
             _facade.Completed += HandleFacadeCompleted;
             _cinematics.FinaleFinished += HandleFinaleFinished;
-            _fireHeat.BurnedOut += _pause.ShowDeath;
-            _pause.Respawned += _fireHeat.Recover;
-            _player.Freezing.Frozen += _fireHeat.Recover;
+        }
 
-            _pause.Init(_popups, _player);
-            if (!_cinematics.TryPresentIntro())
-            {
-                StartMission();
-            }
+        private void DisposeMission()
+        {
+            _mission.EntranceOpened -= _cinematics.PlayUncleBurst;
+            _mission.Completed -= _cinematics.PlayGasBurst;
+            _cinematics.UncleBurstFinished -= HandleUncleBurstFinished;
+            _cinematics.GasBurstFinished -= _cinematics.PlayFinale;
+            _cinematics.FinaleJumpFinished -= HandleFinaleJumpFinished;
+            _facade.Completed -= HandleFacadeCompleted;
+            _cinematics.FinaleFinished -= HandleFinaleFinished;
+
+            _mission.Dispose();
+            _evacuation.Dispose();
+            _complaints.Dispose();
+            _stats.Dispose();
+            _facade.Dispose();
+        }
+
+        private void TickMission(float deltaTime)
+        {
+            _mission.Tick(deltaTime);
+            _stats.Tick(deltaTime);
+            _facade.Tick(deltaTime);
+            _radio.Tick();
+            TickFacadeLine(deltaTime);
         }
 
         public void Tick(float deltaTime)
@@ -111,14 +159,19 @@ namespace Gameplay
             }
 
             _fireHeat.Tick(deltaTime, _player.enabled);
+            bool isPiloting = _bossRide.IsConfigured && _bossRide.IsPiloting;
+            _screen.SetFrost(FrostField.ChillAt(isPiloting ? _bossRide.BossPosition : _player.transform.position));
+            if (_bossRide.IsConfigured)
+            {
+                _bossRide.Tick();
+            }
             _dialogue.Tick(deltaTime);
-            _mission.Tick(deltaTime);
-            _stats.Tick(deltaTime);
-            _facade.Tick(deltaTime);
             _fog.Tick(_camera.transform.position, deltaTime);
             _grass.Tick(_camera.transform.position, _player.transform.position);
-            _radio.Tick();
-            TickFacadeLine(deltaTime);
+            if (_hasMission)
+            {
+                TickMission(deltaTime);
+            }
         }
 
         // The partner is still finishing his line from the jump when the cutscene ends, so the next one waits for it.
@@ -148,25 +201,23 @@ namespace Gameplay
         public void Dispose()
         {
             _pause.Dispose();
-            _mission.EntranceOpened -= _cinematics.PlayUncleBurst;
-            _mission.Completed -= _cinematics.PlayGasBurst;
             _cinematics.IntroFinished -= HandleIntroFinished;
-            _cinematics.UncleBurstFinished -= HandleUncleBurstFinished;
-            _cinematics.GasBurstFinished -= _cinematics.PlayFinale;
-            _cinematics.FinaleJumpFinished -= HandleFinaleJumpFinished;
-            _facade.Completed -= HandleFacadeCompleted;
-            _cinematics.FinaleFinished -= HandleFinaleFinished;
             _fireHeat.BurnedOut -= _pause.ShowDeath;
             _pause.Respawned -= _fireHeat.Recover;
             _player.Freezing.Frozen -= _fireHeat.Recover;
 
+            if (_bossRide.IsConfigured)
+            {
+                _bossRide.Dispose();
+            }
+
             _navigation.Dispose();
             _screen.Dispose();
-            _mission.Dispose();
-            _evacuation.Dispose();
-            _complaints.Dispose();
-            _stats.Dispose();
-            _facade.Dispose();
+            if (_hasMission)
+            {
+                DisposeMission();
+            }
+
             _fog.Dispose();
             _cinematics.Dispose();
         }
@@ -185,17 +236,23 @@ namespace Gameplay
             _cinematics.PlayFinaleEnding();
         }
 
-        private void StartMission()
+        private void StartGameplay()
         {
-            _stats.Begin();
             _screen.SetCrosshairVisible(true);
-            _mission.Start();
+            if (_hasMission)
+            {
+                _stats.Begin();
+                _mission.Start();
+            }
         }
 
         private void HandleIntroFinished()
         {
-            StartMission();
-            _screen.Say(_dialogue.Library.Get(DialogIds.PartnerBriefing));
+            StartGameplay();
+            if (_hasMission)
+            {
+                _screen.Say(_dialogue.Library.Get(DialogIds.PartnerBriefing));
+            }
         }
 
         private void HandleUncleBurstFinished()

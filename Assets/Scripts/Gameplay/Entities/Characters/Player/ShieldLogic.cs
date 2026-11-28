@@ -109,7 +109,10 @@ namespace Gameplay.Entities.Characters.Player
         {
             foreach (Collider blocker in _passedFires)
             {
-                Physics.IgnoreCollision(_body, blocker, false);
+                if (blocker != null)
+                {
+                    Physics.IgnoreCollision(_body, blocker, false);
+                }
             }
 
             _passedFires.Clear();

@@ -14,8 +14,7 @@ namespace Gameplay.Entities.Interactive.Items
         [SerializeField, Min(0f)] private float _aimDistance = 30f;
         [SerializeField, Min(0f)] private float _minAimDistance = 1.5f;
         [SerializeField] private LayerMask _aimMask = ~0;
-        [SerializeField] private SoundType _shotSound = SoundType.ItemThrow;
-        [SerializeField] private SoundType _switchSound = SoundType.ItemSwitch;
+        [SerializeField] private SoundType _switchSound = SoundType.GunSwitch;
 
         private Transform _aim;
         private Collider _owner;
@@ -49,7 +48,7 @@ namespace Gameplay.Entities.Interactive.Items
             ElementProjectile projectile = UnityEngine.Object.Instantiate(_current.Projectile, muzzle.position, Quaternion.LookRotation(velocity));
             projectile.Launch(velocity, _owner);
             _current.PlayShot();
-            AudioService.Instance.Play(_shotSound);
+            AudioService.Instance.Play(_current.ShotSound);
         }
 
         // Low arc of a projectile under gravity that passes through the target: tan(a) = (v^2 - sqrt(v^4 - g(g x^2 + 2 y v^2))) / (g x).

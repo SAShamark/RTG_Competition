@@ -219,7 +219,7 @@ namespace Gameplay.Cinematics.IntroDrift
 
         private void OnDisable()
         {
-            if (IsPlaying)
+            if (IsPlaying && gameObject.scene.isLoaded)
             {
                 _pulse.Stop();
                 _chassis.Stop();

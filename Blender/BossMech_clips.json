@@ -1,0 +1,136 @@
+{
+ "fps": 30,
+ "clips": [
+  {
+   "name": "Idle",
+   "start": 10,
+   "end": 130,
+   "loop": true
+  },
+  {
+   "name": "Walk",
+   "start": 140,
+   "end": 194,
+   "loop": true
+  },
+  {
+   "name": "CockpitOpen",
+   "start": 200,
+   "end": 310,
+   "loop": false
+  },
+  {
+   "name": "CockpitWait",
+   "start": 320,
+   "end": 410,
+   "loop": true
+  },
+  {
+   "name": "CockpitClose",
+   "start": 420,
+   "end": 530,
+   "loop": false
+  },
+  {
+   "name": "Fire_L",
+   "start": 540,
+   "end": 564,
+   "loop": false
+  },
+  {
+   "name": "Fire_R",
+   "start": 570,
+   "end": 594,
+   "loop": false
+  },
+  {
+   "name": "HatchOpen",
+   "start": 600,
+   "end": 630,
+   "loop": false
+  },
+  {
+   "name": "HatchClose",
+   "start": 640,
+   "end": 670,
+   "loop": false
+  },
+  {
+   "name": "WalkInPlace",
+   "start": 690,
+   "end": 744,
+   "loop": true
+  },
+  {
+   "name": "ModeToWater",
+   "start": 770,
+   "end": 812,
+   "loop": false
+  },
+  {
+   "name": "ModeToFire",
+   "start": 820,
+   "end": 862,
+   "loop": false
+  }
+ ],
+ "walkSpeed": 1.0752688172043012,
+ "stride": 1.2,
+ "animated": [
+  "Body",
+  "CockpitPetal_0",
+  "CockpitPetal_1",
+  "CockpitPetal_2",
+  "CockpitPetal_3",
+  "CockpitShutter_0",
+  "CockpitShutter_1",
+  "CockpitShutter_2",
+  "CockpitShutter_3",
+  "Foot_FL",
+  "Foot_FR",
+  "Foot_RL",
+  "Foot_RR",
+  "GunBarrel_L",
+  "GunBarrel_R",
+  "Gun_L",
+  "Gun_R",
+  "Head",
+  "Hip_FL",
+  "Hip_FR",
+  "Hip_RL",
+  "Hip_RR",
+  "Ladder",
+  "LadderLower",
+  "MissileHatch_L",
+  "MissileHatch_R",
+  "ModeFlap_0",
+  "ModeFlap_1",
+  "ModeFlap_2",
+  "ModeTank_L",
+  "ModeTank_R",
+  "Nozzle_L_0",
+  "Nozzle_L_1",
+  "Nozzle_L_2",
+  "Nozzle_L_3",
+  "Nozzle_R_0",
+  "Nozzle_R_1",
+  "Nozzle_R_2",
+  "Nozzle_R_3",
+  "PistonCyl_FL",
+  "PistonCyl_FR",
+  "PistonCyl_RL",
+  "PistonCyl_RR",
+  "PistonRod_FL",
+  "PistonRod_FR",
+  "PistonRod_RL",
+  "PistonRod_RR",
+  "Shin_FL",
+  "Shin_FR",
+  "Shin_RL",
+  "Shin_RR",
+  "Thigh_FL",
+  "Thigh_FR",
+  "Thigh_RL",
+  "Thigh_RR"
+ ]
+}

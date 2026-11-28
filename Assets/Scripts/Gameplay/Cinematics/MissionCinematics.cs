@@ -13,6 +13,7 @@ namespace Gameplay.Cinematics
     public sealed class MissionCinematics : IDisposable
     {
         [SerializeField] private IntroCutscene _introCutscene;
+        [SerializeField] private BossArrivalCutscene _bossArrival;
         [SerializeField] private UncleBurstCutscene _uncleBurstCutscene;
         [SerializeField] private EvacuationThrowCutscene _throwCutscene;
         [SerializeField] private GasBurstCutscene _gasBurstCutscene;
@@ -22,6 +23,7 @@ namespace Gameplay.Cinematics
         private CinematicPresenter _presenter;
         private GameplayScreen _screen;
         private FirstPersonController _player;
+        private bool _hasStory;
 
         public EvacuationThrowCutscene Throw => _throwCutscene;
         public ResultsPhotoRig PhotoRig => _photoRig;
@@ -33,37 +35,61 @@ namespace Gameplay.Cinematics
         public event Action FinaleJumpFinished;
         public event Action<Texture> FinaleFinished;
 
-        public void Initialize(UIManager uiManager, GameplayScreen screen, FirstPersonController player, Camera camera)
+        public void Initialize(UIManager uiManager, GameplayScreen screen, FirstPersonController player, Camera camera, bool hasStory)
         {
             _presenter = new CinematicPresenter(uiManager);
             _screen = screen;
             _player = player;
-            _uncleBurstCutscene.Init(player, camera);
-            _finale.Init(camera);
+            _hasStory = hasStory;
 
             _introCutscene.Finished += HandleIntroFinished;
-            _uncleBurstCutscene.Finished += HandleUncleBurstFinished;
-            _gasBurstCutscene.Finished += HandleGasBurstFinished;
-            _finale.Finished += HandleFinaleFinished;
+            if (_bossArrival != null)
+            {
+                _bossArrival.Finished += HandleBossArrivalFinished;
+            }
+
+            if (_hasStory)
+            {
+                _uncleBurstCutscene.Init(player, camera);
+                _finale.Init(camera);
+                _uncleBurstCutscene.Finished += HandleUncleBurstFinished;
+                _gasBurstCutscene.Finished += HandleGasBurstFinished;
+                _finale.Finished += HandleFinaleFinished;
+            }
         }
 
         public void Dispose()
         {
             _introCutscene.Finished -= HandleIntroFinished;
-            _uncleBurstCutscene.Finished -= HandleUncleBurstFinished;
-            _gasBurstCutscene.Finished -= HandleGasBurstFinished;
-            _finale.Finished -= HandleFinaleFinished;
+            if (_bossArrival != null)
+            {
+                _bossArrival.Finished -= HandleBossArrivalFinished;
+            }
+
+            if (_hasStory)
+            {
+                _uncleBurstCutscene.Finished -= HandleUncleBurstFinished;
+                _gasBurstCutscene.Finished -= HandleGasBurstFinished;
+                _finale.Finished -= HandleFinaleFinished;
+            }
+
             _presenter.Dispose();
         }
 
-        public bool TryPresentIntro()
+        public bool TryPresentOpening()
         {
-            if (!_introCutscene.IsPlaying)
+            if (_introCutscene.IsPlaying)
+            {
+                Present(_introCutscene);
+                return true;
+            }
+
+            if (_bossArrival == null)
             {
                 return false;
             }
 
-            Present(_introCutscene);
+            PlayBossArrival();
             return true;
         }
 
@@ -99,7 +125,24 @@ namespace Gameplay.Cinematics
             _presenter.Present(cinematic);
         }
 
-        private void HandleIntroFinished() => IntroFinished?.Invoke();
+        private void HandleIntroFinished()
+        {
+            if (_bossArrival == null)
+            {
+                IntroFinished?.Invoke();
+                return;
+            }
+
+            PlayBossArrival();
+        }
+
+        private void PlayBossArrival()
+        {
+            _bossArrival.Play(_player);
+            Present(_bossArrival);
+        }
+
+        private void HandleBossArrivalFinished() => IntroFinished?.Invoke();
 
         private void HandleUncleBurstFinished() => UncleBurstFinished?.Invoke();
 

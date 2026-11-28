@@ -1,0 +1,18 @@
+string file = (string)System.AppDomain.CurrentDomain.GetData("shotFile");
+var cam = UnityEngine.Camera.main;
+var rt = new UnityEngine.RenderTexture(960, 540, 24);
+var prev = cam.targetTexture;
+cam.targetTexture = rt;
+cam.Render();
+cam.targetTexture = prev;
+UnityEngine.RenderTexture.active = rt;
+var tex = new UnityEngine.Texture2D(960, 540, UnityEngine.TextureFormat.RGB24, false);
+tex.ReadPixels(new UnityEngine.Rect(0, 0, 960, 540), 0, 0);
+tex.Apply();
+UnityEngine.RenderTexture.active = null;
+System.IO.File.WriteAllBytes(file, UnityEngine.ImageConversion.EncodeToJPG(tex, 80));
+UnityEngine.Object.Destroy(rt);
+UnityEngine.Object.Destroy(tex);
+var boss = UnityEngine.Object.FindAnyObjectByType<Gameplay.Entities.Characters.Boss.BossMechControl>(UnityEngine.FindObjectsInactive.Include);
+var arrival = UnityEngine.Object.FindAnyObjectByType<Gameplay.Cinematics.BossArrivalCutscene>();
+return "t=" + UnityEngine.Time.time.ToString("F1") + " cam=" + cam.transform.position.ToString("F1") + " boss=" + boss.transform.position.ToString("F1") + " active=" + boss.gameObject.activeSelf + " arrival=" + arrival.IsPlaying + " open=" + boss.IsCockpitOpen + " ts=" + UnityEngine.Time.timeScale.ToString("F2");

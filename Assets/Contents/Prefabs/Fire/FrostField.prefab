@@ -61,7 +61,8 @@ MonoBehaviour:
   _icicles: {fileID: 8322362505631238109, guid: 8f928cb52bbc5d047bbd9ac90fec6660, type: 3}
   _plateChance: 0.75
   _floorCrystalChance: 0.55
-  _wallCrystalChance: 0.35
+  _wallCrystalChance: 0.45
+  _wallPlateChance: 0.65
   _icicleChance: 0.8
   _minFloorNormal: 0.7
   _zoneFeatures:
@@ -860,7 +861,7 @@ ParticleSystem:
         m_RotationOrder: 4
     orbitalX:
       serializedVersion: 3
-      minMaxState: 0
+      minMaxState: 3
       scalar: 0
       minScalar: 0
       maxCurve:
@@ -894,7 +895,7 @@ ParticleSystem:
         m_RotationOrder: 4
     orbitalZ:
       serializedVersion: 3
-      minMaxState: 0
+      minMaxState: 3
       scalar: 0
       minScalar: 0
       maxCurve:

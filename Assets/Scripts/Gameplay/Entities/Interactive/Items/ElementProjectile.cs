@@ -64,7 +64,7 @@ namespace Gameplay.Entities.Interactive.Items
             Apply(point);
             if (_frost != null)
             {
-                Instantiate(_frost, point + contact.normal * _frostOffset, Quaternion.identity);
+                Instantiate(_frost, point + contact.normal * _frostOffset, Quaternion.FromToRotation(Vector3.up, contact.normal));
             }
 
             if (_impactEffect != null)

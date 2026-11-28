@@ -20,6 +20,11 @@ namespace Gameplay.Effects.Puddle
         private const float NeighbourShare = 0.25f;
         private const int MaxStepsPerFrame = 3;
         private const float ReliefSeed = 37.3f;
+        private const float StillFlow = 0.000002f;
+        private const float StillStir = 0.02f;
+        private const float MinStir = 0.001f;
+        private const int StepsToRest = 20;
+        private const int RestStride = 8;
 
         [SerializeField, Min(0.02f)] private float _cellSize = 0.1f;
         [SerializeField, Min(0.005f)] private float _stepTime = 0.033f;
@@ -50,6 +55,15 @@ namespace Gameplay.Effects.Puddle
         private CellState[] _states;
         private Func<int, int, bool> _probe;
         private float _debt;
+        private int _fromX;
+        private int _toX;
+        private int _fromY;
+        private int _toY;
+        private float _flow;
+        private int _stillSteps;
+        private int _skipped;
+
+        public bool IsResting => !IsWet || _stillSteps >= StepsToRest;
 
         public int Columns { get; private set; }
         public int Rows { get; private set; }
@@ -62,8 +76,23 @@ namespace Gameplay.Effects.Puddle
             _probe = probe;
             _debt = 0f;
             IsWet = false;
-            Columns = Mathf.CeilToInt(width / _cellSize);
-            Rows = Mathf.CeilToInt(length / _cellSize);
+            Wake();
+            int columns = Mathf.CeilToInt(width / _cellSize);
+            int rows = Mathf.CeilToInt(length / _cellSize);
+            ClearBounds(columns, rows);
+            if (_ground != null && columns == Columns && rows == Rows)
+            {
+                Array.Clear(_depth, 0, _depth.Length);
+                Array.Clear(_next, 0, _next.Length);
+                Array.Clear(_stain, 0, _stain.Length);
+                Array.Clear(_stir, 0, _stir.Length);
+                Array.Clear(_states, 0, _states.Length);
+                Array.Clear(Pixels, 0, Pixels.Length);
+                return;
+            }
+
+            Columns = columns;
+            Rows = rows;
             int count = Columns * Rows;
             _ground = new float[count];
             _depth = new float[count];
@@ -80,6 +109,13 @@ namespace Gameplay.Effects.Puddle
                     _ground[y * Columns + x] = Mathf.PerlinNoise(x * frequency + ReliefSeed, y * frequency + ReliefSeed) * _reliefHeight;
                 }
             }
+        }
+
+        public float DepthAt(float u, float v)
+        {
+            int x = Mathf.Clamp(Mathf.FloorToInt(u * Columns), 0, Columns - 1);
+            int y = Mathf.Clamp(Mathf.FloorToInt(v * Rows), 0, Rows - 1);
+            return _depth[y * Columns + x];
         }
 
         public void Pour(float u, float v, float litres)
@@ -111,6 +147,9 @@ namespace Gameplay.Effects.Puddle
                 }
             }
 
+            Include(fromX, fromY);
+            Include(toX, toY);
+            Wake();
             IsWet = true;
         }
 
@@ -126,12 +165,55 @@ namespace Gameplay.Effects.Puddle
             while (_debt >= _stepTime)
             {
                 _debt -= _stepTime;
-                Spread();
-                Settle();
-                hasStepped = true;
+                hasStepped |= Step();
             }
 
             return hasStepped;
+        }
+
+        // Still water changes only by drying and fading, so a settled grid takes one long step in place of several short ones.
+        private bool Step()
+        {
+            if (_stillSteps < StepsToRest)
+            {
+                _flow = 0f;
+                Spread();
+                bool isStill = Settle(1) < StillStir && _flow < StillFlow;
+                _stillSteps = isStill ? _stillSteps + 1 : 0;
+                return true;
+            }
+
+            _skipped++;
+            if (_skipped < RestStride)
+            {
+                return false;
+            }
+
+            _skipped = 0;
+            Settle(RestStride);
+            return true;
+        }
+
+        private void Wake()
+        {
+            _stillSteps = 0;
+            _skipped = 0;
+        }
+
+        private void ClearBounds(int columns, int rows)
+        {
+            _fromX = columns;
+            _toX = -1;
+            _fromY = rows;
+            _toY = -1;
+        }
+
+        private void Include(int x, int y)
+        {
+            _fromX = Mathf.Min(_fromX, x);
+            _toX = Mathf.Max(_toX, x);
+            _fromY = Mathf.Min(_fromY, y);
+            _toY = Mathf.Max(_toY, y);
         }
 
         // Water only runs downhill by surface level, and a film thinner than the hold depth clings to the ground and stays put.
@@ -139,9 +221,9 @@ namespace Gameplay.Effects.Puddle
         {
             float share = Mathf.Min(_spreadRate * _stepTime, MaxSpreadShare);
             Array.Copy(_depth, _next, _depth.Length);
-            for (int y = 0; y < Rows; y++)
+            for (int y = _fromY; y <= _toY; y++)
             {
-                for (int x = 0; x < Columns; x++)
+                for (int x = _fromX; x <= _toX; x++)
                 {
                     int cell = y * Columns + x;
                     float limit = (_depth[cell] - _holdDepth) * NeighbourShare;
@@ -203,7 +285,13 @@ namespace Gameplay.Effects.Puddle
                 float amount = Mathf.Min(Mathf.Abs(drop) * share, limit);
                 source._depth[from] -= amount;
                 target._depth[to] += amount;
+                target.Include(to % Columns, to / Columns);
                 target.IsWet = true;
+                if (amount >= StillFlow)
+                {
+                    source.Wake();
+                    target.Wake();
+                }
             }
         }
 
@@ -228,30 +316,90 @@ namespace Gameplay.Effects.Puddle
             float amount = Mathf.Min(drop * share, limit);
             _next[from] -= amount;
             _next[to] += amount;
+            if (amount > _flow)
+            {
+                _flow = amount;
+            }
         }
 
-        private void Settle()
+        // Only the box around the cells that hold anything is walked; a flow reaches one cell past it per step.
+        private float Settle(int steps)
         {
-            float dried = _dryRate * _stepTime;
-            float faded = _stainFade * _stepTime;
-            float calm = Mathf.Max(0f, 1f - _calmRate * _stepTime);
-            bool isWet = false;
-            for (int cell = 0; cell < _depth.Length; cell++)
+            float dried = _dryRate * _stepTime * steps;
+            float faded = _stainFade * _stepTime * steps;
+            float calm = Mathf.Pow(Mathf.Max(0f, 1f - _calmRate * _stepTime), steps);
+            float holdScale = 1f / _holdDepth;
+            float fullScale = 1f / _fullDepth;
+            int fromX = Mathf.Max(0, _fromX - 1);
+            int toX = Mathf.Min(Columns - 1, _toX + 1);
+            int fromY = Mathf.Max(0, _fromY - 1);
+            int toY = Mathf.Min(Rows - 1, _toY + 1);
+            float maxStir = 0f;
+            ClearBounds(Columns, Rows);
+            for (int y = fromY; y <= toY; y++)
             {
-                float depth = Mathf.Max(0f, _depth[cell] - dried);
-                float stain = Mathf.Max(_stain[cell] - faded, Mathf.Clamp01(depth / _holdDepth));
-                float stir = Mathf.Max(0f, _stir[cell]) * calm;
-                _depth[cell] = depth;
-                _stain[cell] = stain;
-                _stir[cell] = stir;
-                int pixel = cell * Channels;
-                Pixels[pixel] = depth / _fullDepth;
-                Pixels[pixel + 1] = stir;
-                Pixels[pixel + 2] = stain;
-                isWet |= stain > 0f;
+                int cell = y * Columns + fromX;
+                for (int x = fromX; x <= toX; x++, cell++)
+                {
+                    float depth = _depth[cell] - dried;
+                    if (depth < 0f)
+                    {
+                        depth = 0f;
+                    }
+
+                    float soaked = depth * holdScale;
+                    if (soaked > 1f)
+                    {
+                        soaked = 1f;
+                    }
+
+                    float stain = _stain[cell] - faded;
+                    if (stain < soaked)
+                    {
+                        stain = soaked;
+                    }
+
+                    float stir = _stir[cell];
+                    stir = stir > MinStir ? stir * calm : 0f;
+                    _depth[cell] = depth;
+                    _stain[cell] = stain;
+                    _stir[cell] = stir;
+                    int pixel = cell * Channels;
+                    Pixels[pixel] = depth * fullScale;
+                    Pixels[pixel + 1] = stir;
+                    Pixels[pixel + 2] = stain;
+                    if (stir > maxStir)
+                    {
+                        maxStir = stir;
+                    }
+
+                    if (stain > 0f || stir > 0f)
+                    {
+                        if (x < _fromX)
+                        {
+                            _fromX = x;
+                        }
+
+                        if (x > _toX)
+                        {
+                            _toX = x;
+                        }
+
+                        if (y < _fromY)
+                        {
+                            _fromY = y;
+                        }
+
+                        if (y > _toY)
+                        {
+                            _toY = y;
+                        }
+                    }
+                }
             }
 
-            IsWet = isWet;
+            IsWet = _toX >= _fromX;
+            return maxStir;
         }
     }
 }

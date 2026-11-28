@@ -30,8 +30,12 @@ namespace UI.Screens.Variants.Gameplay
         [SerializeField] private GameObject _dropHint;
         [SerializeField] private ToastWidget _toasts;
         [SerializeField] private HeatVignetteWidget _heat;
+        [SerializeField] private HeatVignetteWidget _frost;
+        [SerializeField] private BossHudWidget _bossHud;
+        [SerializeField] private GameObject _playerHud;
         [SerializeField] private BurnFrameWidget _burnFrame;
         [SerializeField] private FreezeWidget _freeze;
+        [SerializeField] private FuseWidget _fuse;
         [SerializeField] private PressureGaugeWidget _pressure;
         [SerializeField] private FireProgressWidget _fireProgress;
 
@@ -49,6 +53,8 @@ namespace UI.Screens.Variants.Gameplay
 
         public void SetObjective(string text) => _objective.SetObjective(text);
 
+        public void HideObjective() => _objective.gameObject.SetActive(false);
+
         public void UpdateObjectiveText(string text) => _objective.UpdateText(text);
 
         public void SetHudVisible(bool isVisible) => _safeAreaFitter.gameObject.SetActive(isVisible);
@@ -64,6 +70,23 @@ namespace UI.Screens.Variants.Gameplay
         public void SetDropHint(bool isVisible) => _dropHint.SetActive(isVisible);
 
         public void SetHeat(float intensity01) => _heat.SetIntensity(intensity01);
+
+        public void SetFrost(float intensity01) => _frost.SetIntensity(intensity01);
+
+        public void SetPilotHud(bool isPiloting)
+        {
+            _bossHud.Show(isPiloting);
+            if (_playerHud.activeSelf == isPiloting)
+            {
+                _playerHud.SetActive(!isPiloting);
+            }
+        }
+
+        public void SetBossReload(float progress01, float secondsLeft) => _bossHud.SetReload(progress01, secondsLeft);
+
+        public void SetBossHeat(bool isFire, float level01, bool isLocked) => _bossHud.SetGauge(isFire, level01, isLocked);
+
+        public void SetBossModeSwitch(float progress01) => _bossHud.SetModeSwitch(progress01);
 
         public void SetBurn(float burn01) => _burnFrame.SetFill(burn01);
 
@@ -109,6 +132,7 @@ namespace UI.Screens.Variants.Gameplay
             _pressure.Init(player.Extinguisher, player.Axe);
             _texts = texts;
             _freeze.Init(player.Freezing, texts[TextId.FrozenTitle]);
+            _fuse.Init(player.FrostGrenade);
             HideRescued();
             SetHeat(0f);
             HideFireProgress();

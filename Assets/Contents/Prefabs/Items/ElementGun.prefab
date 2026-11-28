@@ -2716,22 +2716,14 @@ MonoBehaviour:
     _glow: {fileID: 2100000, guid: 9c6853f656b4fa048b657dde5126fef1, type: 2}
     _projectile: {fileID: 5316090442917890279, guid: cb25e9de3d1d4834d8a03dc75f683d26, type: 3}
     _muzzleFlash: {fileID: 606681830085256004}
-  - _type: 1
-    _screenIcon: {fileID: 704277406597321229}
-    _glow: {fileID: 2100000, guid: 8b43dd7fb4613d1459aafb44b554a443, type: 2}
-    _projectile: {fileID: 819434760269531782, guid: a607d457c375b364e9345ad472135910, type: 3}
-    _muzzleFlash: {fileID: 7952792197664545024}
+    _shotSound: 80
   - _type: 2
     _screenIcon: {fileID: 6943637753387052880}
     _glow: {fileID: 2100000, guid: b0c3c92874746cb47be5940418075678, type: 2}
     _projectile: {fileID: 6235489562389253790, guid: ff041ff1fe26b20469a2ac8513fbbae0, type: 3}
     _muzzleFlash: {fileID: 933447523667774301}
-  - _type: 3
-    _screenIcon: {fileID: 7403554531033873594}
-    _glow: {fileID: 2100000, guid: 094da8f437bc763408c4e70ff1ed3d82, type: 2}
-    _projectile: {fileID: 3164345518446213435, guid: a97916ab7fdcbb342a97d0a6ea21dd80, type: 3}
-    _muzzleFlash: {fileID: 8679340954474290137}
-  _startIndex: 2
+    _shotSound: 82
+  _startIndex: 0
   _body: {fileID: 7869958485450398090}
   _glowMaterialIndex: 3
 --- !u!1 &2065098911529741313
@@ -7491,8 +7483,8 @@ ParticleSystem:
     startLifetime:
       serializedVersion: 3
       minMaxState: 3
-      scalar: 0.45
-      minScalar: 0.27
+      scalar: 0.25
+      minScalar: 0.12
       maxCurve:
         serializedVersion: 2
         m_Curve: []
@@ -7508,8 +7500,8 @@ ParticleSystem:
     startSpeed:
       serializedVersion: 3
       minMaxState: 3
-      scalar: 9.9
-      minScalar: 3
+      scalar: 24
+      minScalar: 14
       maxCurve:
         serializedVersion: 2
         m_Curve: []
@@ -7716,7 +7708,7 @@ ParticleSystem:
     serializedVersion: 6
     enabled: 1
     type: 4
-    angle: 14
+    angle: 3
     length: 5
     boxThickness: {x: 0, y: 0, z: 0}
     radiusThickness: 1
@@ -7766,7 +7758,7 @@ ParticleSystem:
     sphericalDirectionAmount: 0
     randomPositionAmount: 0
     radius:
-      value: 0.015
+      value: 0.02
       mode: 0
       spread: 0
       speed:
@@ -7851,7 +7843,7 @@ ParticleSystem:
       countCurve:
         serializedVersion: 3
         minMaxState: 0
-        scalar: 36
+        scalar: 50
         minScalar: 30
         maxCurve:
           serializedVersion: 2
@@ -9677,7 +9669,7 @@ ParticleSystemRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: c97687c334f6dc9429b8d05d4e3c19d9, type: 2}
+  - {fileID: 2100000, guid: 449c5d51634b1294aa835d78848eae4d, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -9910,7 +9902,7 @@ ParticleSystem:
     startSize:
       serializedVersion: 3
       minMaxState: 0
-      scalar: 0.18900001
+      scalar: 0.1323
       minScalar: 1
       maxCurve:
         serializedVersion: 2
@@ -12356,7 +12348,7 @@ ParticleSystem:
     serializedVersion: 6
     enabled: 1
     type: 4
-    angle: 12
+    angle: 5
     length: 5
     boxThickness: {x: 0, y: 0, z: 0}
     radiusThickness: 1
@@ -14317,7 +14309,7 @@ ParticleSystemRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 5ee023ebdd131d2409698198eef550c6, type: 2}
+  - {fileID: 2100000, guid: 2f9310356ef07f84081a7ac1067fcfdb, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -14388,7 +14380,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &266562833865029717
 Transform:
   m_ObjectHideFlags: 0
@@ -14732,7 +14724,7 @@ ParticleSystem:
     startSize:
       serializedVersion: 3
       minMaxState: 3
-      scalar: 0.15876
+      scalar: 0.11906999
       minScalar: 1.8899999
       maxCurve:
         serializedVersion: 2
@@ -14993,7 +14985,7 @@ ParticleSystem:
       countCurve:
         serializedVersion: 3
         minMaxState: 0
-        scalar: 16
+        scalar: 12
         minScalar: 30
         maxCurve:
           serializedVersion: 2
@@ -19397,7 +19389,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 0
+  m_IsActive: 1
 --- !u!4 &3052729551307161606
 Transform:
   m_ObjectHideFlags: 0

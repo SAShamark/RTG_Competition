@@ -156,8 +156,9 @@ MonoBehaviour:
   _minFloorNormal: 0.7
   _burnDuration: 20
   _fadeDuration: 4
-  _sound: 21
+  _sound: 85
   _impulse: {fileID: 5016299894478380255}
+  _shake: 0.35
   _flash: {fileID: 835343754581756649}
   _flashDuration: 0.35
 --- !u!114 &5016299894478380255

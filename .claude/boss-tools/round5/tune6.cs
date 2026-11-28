@@ -1,0 +1,12 @@
+if (UnityEditor.EditorApplication.isPlayingOrWillChangePlaymode) return "PLAYING - abort";
+const string P = "Assets/Contents/Prefabs/Boss/BossMeteorImpact.prefab";
+var root = UnityEditor.PrefabUtility.LoadPrefabContents(P);
+var blaze = root.transform.Find("SmokeColumn/Blaze");
+foreach (var t in blaze.GetComponentsInChildren<UnityEngine.Transform>(true)) if (t != null && (t.name == "Lights" || t.name == "Distortion")) UnityEngine.Object.DestroyImmediate(t.gameObject);
+var all = blaze.GetComponentsInChildren<UnityEngine.ParticleSystem>(true);
+var so = new UnityEditor.SerializedObject(root.GetComponent<Gameplay.Entities.Characters.Boss.BossAreaStrike>());
+var arr = so.FindProperty("_blaze"); arr.arraySize = all.Length; for (int i = 0; i < all.Length; i++) arr.GetArrayElementAtIndex(i).objectReferenceValue = all[i];
+so.ApplyModifiedPropertiesWithoutUndo();
+UnityEditor.PrefabUtility.SaveAsPrefabAsset(root, P); UnityEditor.PrefabUtility.UnloadPrefabContents(root);
+UnityEditor.AssetDatabase.SaveAssets();
+return "blaze systems=" + all.Length;

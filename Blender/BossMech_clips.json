@@ -72,10 +72,19 @@
    "start": 820,
    "end": 862,
    "loop": false
+  },
+  {
+   "name": "Jump",
+   "start": 890,
+   "end": 974,
+   "loop": false
   }
  ],
  "walkSpeed": 1.0752688172043012,
  "stride": 1.2,
+ "jumpLiftoff": 0.8333333333333334,
+ "jumpTouchdown": 1.7666666666666666,
+ "jumpDuration": 2.8,
  "animated": [
   "Body",
   "CockpitPetal_0",

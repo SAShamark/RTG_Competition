@@ -22,6 +22,7 @@ namespace Gameplay.Entities.Characters.Boss
         [SerializeField] private BossHoseLogic _hose = new();
         [SerializeField] private BossPoolWarmup _pools = new();
         [SerializeField] private BossThermalLogic _thermal = new();
+        [SerializeField] private BossJumpLogic _jump = new();
 
         private Vector3 _aim;
         private bool _hasAim;
@@ -33,6 +34,7 @@ namespace Gameplay.Entities.Characters.Boss
         public bool IsCockpitBusy => _cockpit.IsBusy;
         public bool IsMoving => _locomotion.IsMoving;
         public bool IsBlocked => _locomotion.IsBlocked;
+        public bool IsJumping => _jump.IsActive;
         public float MissileReload => _missiles.ReloadProgress;
         public float MissileReloadLeft => _missiles.ReloadLeft;
         public bool CanFire => _weapons.IsReady && !_cockpit.IsBusy && !_thermal.IsLocked(BossMode.Fire);
@@ -64,6 +66,7 @@ namespace Gameplay.Entities.Characters.Boss
             _seat.Init();
             _hose.Init(transform);
             _transformation.Init(transform, _animator, Mode);
+            _jump.Init(transform, _animator);
             _missiles.HatchesRequested += _cockpit.SetHatches;
             _cockpit.Opened += HandleCockpitOpened;
             _cockpit.Closed += HandleCockpitClosed;
@@ -160,6 +163,8 @@ namespace Gameplay.Entities.Characters.Boss
 
         public void Roar() => _audio.PlayHorn();
 
+        public bool TryJump() => !_cockpit.IsBusy && _jump.TryStart();
+
         public void SetStrafing(bool isStrafing) => _locomotion.IsStrafing = isStrafing;
 
         public bool TryLaunchMissiles(Vector3 target, Vector3 normal) => !_cockpit.IsBusy && _missiles.TryLaunch(target, normal, Mode);
@@ -173,6 +178,9 @@ namespace Gameplay.Entities.Characters.Boss
             float deltaTime = Time.deltaTime;
             _sinceModeSwitch += deltaTime;
             _cockpit.Tick();
+            _jump.Tick(deltaTime);
+            _locomotion.Elevation = _jump.Elevation;
+            _legs.Elevation = _jump.Elevation;
             _locomotion.IsLocked = _cockpit.IsBusy;
             _locomotion.Tick(deltaTime);
             _weapons.Tick(deltaTime);

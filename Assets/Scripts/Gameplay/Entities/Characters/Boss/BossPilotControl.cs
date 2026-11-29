@@ -112,7 +112,12 @@ namespace Gameplay.Entities.Characters.Boss
                 _boss.TrySwitchMode();
             }
 
-            if (GameInput.InteractPressed)
+            if (GameInput.JumpPressed)
+            {
+                _boss.TryJump();
+            }
+
+            if (GameInput.InteractPressed && !_boss.IsJumping)
             {
                 ExitRequested?.Invoke();
             }

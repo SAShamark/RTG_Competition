@@ -14,7 +14,7 @@ namespace Gameplay.Mission.Systems
         [SerializeField] private BossCockpitEntry _entry;
         [SerializeField] private BossPilotControl _pilot;
         [SerializeField] private BossBoardingCutscene _boarding;
-        [SerializeField] private string _pilotHint = "ЛКМ — постріл   R — режим   E — вийти";
+        [SerializeField] private string _pilotHint = "ЛКМ — постріл   ПРОБІЛ — стрибок   R — режим   E — вийти";
 
         private FirstPersonController _player;
         private GameplayScreen _screen;

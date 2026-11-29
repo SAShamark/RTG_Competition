@@ -8,6 +8,7 @@ ZC = 1.87
 RB = 0.965
 STEP = 7.5
 HEART_FLARE, SHUTTER_SLIDE, HATCH_OPEN = 0.0, 0.0, 100.0
+SHUTTER_FOLD = math.radians(92)
 FRONT_LEG_LON, REAR_LEG_LON = 58.0, 122.0
 HOLE_LON, HOLE_LAT = (120.0, 157.5), (22.5, 60.0)
 OUT_BLEND, OUT_PNG, TEX_DIR, OUT_FBX = sys.argv[sys.argv.index('--') + 1:][:4]
@@ -338,22 +339,95 @@ bm = bmesh.new()
 base_sphere(bm)
 
 # cockpit housing + cabin shell
-lathe(bm, FF, [(0.82, 0.42), (0.82, 0.74), (0.78, 0.78), (0.71, 0.78), (0.71, 0.62), (0.46, 0.62), (0.46, 0.79),
-               (0.40, 0.79), (0.40, 0.50), (0.58, 0.50), (0.58, -0.20), (0, -0.20)],
-      [DRK, DRK, DRK, DRK, DRK, YEL, YEL, CAB, CAB, CAB, CAB], 32)
-lathe(bm, FF, [(0.82, 0.69), (0.85, 0.69), (0.85, 0.75), (0.82, 0.75)], YEL, 32)
-for k in range(12):
-    cyl(bm, FF @ RZd(30 * k + 15) @ T((0.745, 0, 0.787)), 0.024, 0.024, 6, MET)
+lathe(bm, FF, [(0.54, 0.45), (0.54, 0.80), (0.40, 0.80), (0.40, 0.50), (0.58, 0.50), (0.58, -0.20), (0, -0.20)],
+      [DRK, YEL, CAB, CAB, CAB, CAB], 32)
+
+# faceted front: thick armour slabs laid on the hull sphere around a small hatch, like a turtle shell
+FF_ROT = FF.to_3x3()
+FF_UP = FF_ROT @ Vector((0, 1, 0))
+HATCH_A, HATCH_C = 0.47, 0.31
+SLAB_BASE, SLAB_TOP, FRAME_R = 0.972, 1.062, 1.0
+BLUE_BOXES = []
+
+
+def fdir(x, y):
+    return FF_ROT @ Vector((x, y, math.sqrt(max(1e-6, 1 - x * x - y * y))))
+
+
+def sq_ring(a, c):
+    return [fdir(x, y) for x, y in ((a, -c), (a, c), (c, a), (-c, a), (-a, c), (-a, -c), (-c, -a), (c, -a))]
+
+
+def slab(bm, dirs, mi, inset=0.06, top=SLAB_TOP):
+    mid = sum(dirs, Vector()).normalized()
+    base = [d * SLAB_BASE for d in dirs]
+    flat = []
+    for d in dirs:
+        q = (mid + (d - mid) * (1 - inset)).normalized()
+        flat.append(q * (top / q.dot(mid)))
+    poly(bm, flat, mi, mid)
+    for k in range(len(dirs)):
+        j = (k + 1) % len(dirs)
+        side = [base[k], base[j], flat[j], flat[k]]
+        poly(bm, side, mi, sum(side, Vector()) / 4 - mid * SLAB_BASE)
+    return mid
+
+
+def on_front(d, r, x_hint):
+    return T(d * r) @ frame(d, x_hint)
+
+
+frame_in, frame_out, slab_in = sq_ring(HATCH_A, HATCH_C), sq_ring(0.545, 0.365), sq_ring(0.585, 0.395)
+slab_out = []
+for k, polar in enumerate((57, 57, 57, 57, 57, 57, 66, 66)):
+    az, po = math.radians(-22.5 + 45 * k), math.radians(polar)
+    slab_out.append(FF_ROT @ Vector((math.sin(po) * math.cos(az), math.sin(po) * math.sin(az), math.cos(po))))
+for k in range(8):
+    j = (k + 1) % 8
+    poly(bm, [frame_in[k] * 0.93, frame_in[j] * 0.93, frame_in[j] * FRAME_R, frame_in[k] * FRAME_R], DRK,
+         -(frame_in[k] + frame_in[j]) + FF_ROT @ Vector((0, 0, 1.6)))
+    poly(bm, [frame_in[k] * FRAME_R, frame_in[j] * FRAME_R, frame_out[j] * FRAME_R, frame_out[k] * FRAME_R], DRK,
+         frame_in[k] + frame_in[j])
+    poly(bm, [frame_out[k] * SLAB_BASE, frame_out[j] * SLAB_BASE, slab_out[j] * SLAB_BASE, slab_out[k] * SLAB_BASE], DRK,
+         frame_out[k] + slab_out[j])
+    if k in (1, 2, 3):
+        poly(bm, [frame_out[k] * 1.014, frame_out[j] * 1.014, slab_in[j] * 1.014, slab_in[k] * 1.014], YEL,
+             frame_out[k] + frame_out[j])
+    inner = [fdir(-0.34, -0.70), fdir(0.34, -0.70)] if k == 6 else [slab_in[k], slab_in[j]]
+    SLAB_MID = slab(bm, inner + [slab_out[j], slab_out[k]], RED)
+    if k == 0:
+        pod = on_front(SLAB_MID, SLAB_TOP + 0.03, FF_UP)
+        cbox(bm, pod, (0.24, 0.18, 0.07), DRK, 0.045)
+        box(bm, pod @ T((0, 0, 0.037)), (0.11, 0.09, 0.012), GLO)
+    if k == 2:
+        bar = on_front(SLAB_MID, SLAB_TOP + 0.016, X)
+        cbox(bm, bar, (0.30, 0.085, 0.035), DRK, 0.012)
+        box(bm, bar @ T((0, 0, 0.02)), (0.23, 0.042, 0.012), GLY)
+    if k == 5:
+        cbox(bm, on_front(SLAB_MID, SLAB_TOP + 0.014, FF_ROT @ Vector((1, -1, 0))), (0.30, 0.05, 0.035), YEL, 0.012)
+# frame dressing: hinge capsules on the sides, marker lights in the upper corner cuts
+for sx in (-1, 1):
+    for dy in (-0.17, 0.17):
+        cap = on_front(fdir(sx * 0.507, dy), FRAME_R + 0.014, FF_UP)
+        cbox(bm, cap, (0.12, 0.05, 0.046), YEL, 0.014)
+        for end in (-0.066, 0.066):
+            cbox(bm, cap @ T((end, 0, 0)), (0.03, 0.066, 0.058), DRK, 0.01)
+    BLUE_BOXES.append((on_front(fdir(sx * 0.42, 0.42), FRAME_R + 0.006, FF_ROT @ Vector((1, -sx, 0))), (0.13, 0.03, 0.014)))
+    wing = on_front(fdir(sx * 0.37, -0.85), SLAB_TOP + 0.012, FF_ROT @ Vector((1, sx * 0.5, 0)))
+    cbox(bm, wing, (0.20, 0.11, 0.04), DRK, 0.015)
+    BLUE_BOXES.append((wing @ T((0, 0, 0.024)), (0.12, 0.028, 0.012)))
+# chin: grille housing with three lamps and a yellow lip
+chin = on_front(fdir(0, -0.93), SLAB_TOP + 0.01, X)
+cbox(bm, chin, (0.40, 0.15, 0.07), DRK, 0.03)
+for k in (-1, 0, 1):
+    box(bm, chin @ T((0.09 * k, 0, 0.038)), (0.045, 0.09, 0.012), GLY)
+cbox(bm, on_front(fdir(0, -0.985), SLAB_TOP + 0.014, X), (0.34, 0.06, 0.07), YEL, 0.02)
 # ladder bay
 cbox(bm, FF @ T((0, -0.575, 0.70)), (0.50, 0.17, 0.19), DRK, 0.02)
 box(bm, FF @ T((0, -0.575, 0.796)), (0.42, 0.11, 0.004), CAB)
 box(bm, FF @ T((0, -0.475, 0.74)), (0.44, 0.025, 0.12), MET)
 for sx in (-1, 1):
     box(bm, FF @ T((sx * 0.235, -0.575, 0.80)), (0.03, 0.15, 0.012), YEL)
-for sy in (1,):
-    cbox(bm, FF @ T((0, sy * 0.585, 0.68)), (0.44, 0.17, 0.14), DRK, 0.02)
-    for k in range(4):
-        box(bm, FF @ T((-0.15 + 0.1 * k, sy * 0.585, 0.75)), (0.06, 0.11, 0.02), GLY)
 for sx in (-1, 1):
     cbox(bm, FF @ T((sx * 0.585, 0, 0.66)), (0.15, 0.30, 0.10), MET, 0.02)
     for dy in (-0.09, 0.09):
@@ -522,29 +596,64 @@ W = T(NECK)
 head = add_obj('Head', make_mesh(bm, 'Head', W), W, body)
 
 # ================= Cockpit doors =================
-bm = bmesh.new()
-sector(bm, FF, 0.44, 0.88, 19, 71, 0.835, 0.895, RED, 6)
-sector(bm, FF, 0.53, 0.80, 25, 65, 0.895, 0.915, RED, 6)
-sector(bm, FF, 0.86, 0.93, 18, 72, 0.825, 0.91, YEL, 6)
-sector(bm, FF, 0.44, 0.49, 18, 72, 0.83, 0.905, DRK, 6)
+# four bulging panels that continue the hull curve; each swings out on the hinge along its corner cut
+PETAL_GAP, PETAL_A, PETAL_C = 0.01, 0.462, 0.305
+PETAL_HINGE_R = (PETAL_A + PETAL_C) / math.sqrt(2)
+PETAL_HINGE_Z = math.sqrt(1 - PETAL_HINGE_R ** 2)
 G = FF @ RZd(45)
-cbox(bm, G @ T((0.56, 0, 0.92)), (0.24, 0.18, 0.04), MET, 0.012)
-for dx, dy in ((-0.07, -0.05), (-0.07, 0.05), (0.07, -0.05), (0.07, 0.05)):
-    cyl(bm, G @ T((0.56 + dx, dy, 0.945)), 0.02, 0.014, 6, DRK)
-cyl(bm, G @ T((0.45, 0, 0.84)) @ RXd(90), 0.035, 0.30, 8, MET)
-PETAL_LOCAL = T((0.45, 0, 0.835)) @ RZd(-90)
-petal_mesh = make_mesh(bm, 'CockpitPetal', G @ PETAL_LOCAL)
+PETAL_LOCAL = T((PETAL_HINGE_R, 0, PETAL_HINGE_Z)) @ RZd(-90)
+
+
+def build_petal():
+    pb = bmesh.new()
+    outline = [(PETAL_GAP, PETAL_GAP), (PETAL_A, PETAL_GAP), (PETAL_A, PETAL_C), (PETAL_C, PETAL_A), (PETAL_GAP, PETAL_A)]
+    cx = sum(q[0] for q in outline) / len(outline)
+    cy = sum(q[1] for q in outline) / len(outline)
+    core = fdir(cx, cy) * 0.9
+
+    def ring(scale, r):
+        return [fdir(cx + (x - cx) * scale, cy + (y - cy) * scale) * r for x, y in outline]
+
+    def loft(r0, r1, mi):
+        for k in range(len(r0)):
+            j = (k + 1) % len(r0)
+            side = [r0[k], r0[j], r1[j], r1[k]]
+            poly(pb, side, mi, sum(side, Vector()) / 4 - core)
+
+    tiers = [ring(1.0, 0.985), ring(1.0, 1.022), ring(0.87, 1.052), ring(0.45, 1.064)]
+    poly(pb, tiers[0], RED, -fdir(cx, cy))
+    for lower, upper in zip(tiers, tiers[1:]):
+        loft(lower, upper, RED)
+    poly(pb, tiers[-1], RED, fdir(cx, cy))
+    # a quarter of the centre badge rides on every panel
+    badge = [(PETAL_GAP, PETAL_GAP), (0.15, PETAL_GAP), (0.10, 0.065), (PETAL_GAP, 0.065)]
+    b0 = [fdir(x, y) * 1.03 for x, y in badge]
+    b1 = [fdir(x, y) * 1.09 for x, y in badge]
+    centre = fdir(0.07, 0.035) * 1.06
+    for k in range(4):
+        j = (k + 1) % 4
+        side = [b0[k], b0[j], b1[j], b1[k]]
+        poly(pb, side, DRK, sum(side, Vector()) / 4 - centre)
+    poly(pb, b1, DRK, fdir(0.07, 0.035))
+    box(pb, on_front(fdir(0.05, 0.022), 1.093, X), (0.075, 0.022, 0.01), GLY)
+    for dy in (-0.075, 0.075):
+        cyl(pb, G @ T((PETAL_HINGE_R, dy, PETAL_HINGE_Z)) @ RXd(90), 0.025, 0.08, 8, MET)
+    return pb
+
+
+petal_meshes = (make_mesh(build_petal(), 'CockpitPetal', G @ PETAL_LOCAL),
+                make_mesh(build_petal(), 'CockpitPetalMirror', FF @ RZd(135) @ PETAL_LOCAL, mirror=True))
 
 bm = bmesh.new()
 sector(bm, FF, 0.0, 0.42, 0.6, 89.4, 0.795, 0.82, MET, 6)
 sector(bm, FF, 0.34, 0.42, 0.6, 89.4, 0.79, 0.826, YEL, 6)
 sector(bm, FF, 0.10, 0.28, 12, 78, 0.815, 0.83, DRK, 4)
-SHUTTER_LOCAL = T((0, 0, 0.80)) @ RZd(-90)
+SHUTTER_LOCAL = T((0.41, 0, 0.80)) @ RZd(-90)
 shutter_mesh = make_mesh(bm, 'CockpitShutter', G @ SHUTTER_LOCAL)
 
 for k in range(4):
     Gk = FF @ RZd(45 + 90 * k)
-    add_obj(f'CockpitPetal_{k}', petal_mesh, Gk @ PETAL_LOCAL @ RXd(HEART_FLARE), body)
+    add_obj(f'CockpitPetal_{k}', petal_meshes[k % 2], Gk @ PETAL_LOCAL @ RXd(-HEART_FLARE), body)
     add_obj(f'CockpitShutter_{k}', shutter_mesh, Gk @ SHUTTER_LOCAL @ T((0, SHUTTER_SLIDE, 0)), body)
 
 # ================= Ladder (two telescopic sections, stowed in the bay) =================
@@ -997,6 +1106,20 @@ for o in bake_objs:
 for m in MATS:
     bpy.data.materials.remove(m)
 
+# marker lights keep their own colour: the shared material's emission is tinted by the weapon mode in the game
+blue = bpy.data.materials.new('Boss_GlowBlue')
+blue.diffuse_color = (0.1, 0.75, 1.0, 1)
+bm = bmesh.new()
+for M, size in BLUE_BOXES:
+    box(bm, M, size, 0)
+for v in bm.verts:
+    v.co = v.co * R
+blue_mesh = bpy.data.meshes.new('FrontLights')
+bm.to_mesh(blue_mesh)
+bm.free()
+blue_mesh.materials.append(blue)
+add_obj('FrontLights', blue_mesh, Matrix.Identity(4), body)
+
 # ================= Animation =================
 FPS = 30
 scene.render.fps = FPS
@@ -1089,8 +1212,8 @@ def apply_pose(P):
     for k in range(3):
         out[f'ModeFlap_{k}'] = REST[f'ModeFlap_{k}'] @ RXr(-rad(FLAP_OPEN) * P['flap'])
     for k in range(4):
-        out[f'CockpitPetal_{k}'] = REST[f'CockpitPetal_{k}'] @ RXr(P['flare'])
-        out[f'CockpitShutter_{k}'] = REST[f'CockpitShutter_{k}'] @ T((0, P['slide'], 0))
+        out[f'CockpitPetal_{k}'] = REST[f'CockpitPetal_{k}'] @ RXr(-P['flare'])
+        out[f'CockpitShutter_{k}'] = REST[f'CockpitShutter_{k}'] @ RXr(SHUTTER_FOLD * P['slide'])
     lo, lr, le = P['lad']
     ang = rad(LADDER_ANGLE) * lr
     ladB = T(LH + Vector((0, LU * (1 - lo), 0))) @ frame(Vector((0, -cos(ang), -sin(ang))), X)
@@ -1125,7 +1248,9 @@ def key(frame, P):
 
 STRIDE, DUTY, LIFT, WALK_FRAMES = 1.2, 0.62, 0.42, 54
 PHASE = {'FR': 0.0, 'RL': 0.08, 'FL': 0.5, 'RR': 0.58}
-CROUCH, FLARE_OPEN, SLIDE_OPEN, RECOIL = 0.28, rad(38), 0.44 * R, 0.26
+# the inner shutters no longer slide (they would poke through the hull): they fold back into the cabin tunnel
+CROUCH, FLARE_OPEN, SLIDE_OPEN, RECOIL = 0.28, rad(72), 1.0, 0.26
+JUMP_FRAMES, JUMP_LIFTOFF, JUMP_TOUCHDOWN = 84, 25, 53
 
 
 def idle(i, n):
@@ -1236,6 +1361,61 @@ def mode_to_fire(i, n):
     return P
 
 
+def track(i, keys):
+    """Piecewise curve through (frame, value, ease) keys; ease shapes the segment that ENDS at the key."""
+    if i <= keys[0][0]:
+        return keys[0][1]
+    for (f0, v0, _), (f1, v1, ease) in zip(keys, keys[1:]):
+        if i <= f1:
+            u = (i - f0) / (f1 - f0)
+            if ease == 'in':
+                u = u * u
+            elif ease == 'out':
+                u = 1 - (1 - u) * (1 - u)
+            else:
+                u = ss(u)
+            return v0 + (v1 - v0) * u
+    return keys[-1][1]
+
+
+# A heavy jump, timed like a jumping spider: a slow deep load onto the rear legs, a strained hold, then the legs snap
+# straight in three frames (the body leaves at the speed the flight arc starts with), trail fully stretched, tuck only
+# near the apex, spread and reach before touchdown, and soak the landing in three frames with a bounce after it.
+# The clip keeps the feet on the ground plane; the game adds the flight arc between JUMP_LIFTOFF and JUMP_TOUCHDOWN.
+def jump(i, n):
+    P = base_pose()
+    L, D = JUMP_LIFTOFF, JUMP_TOUCHDOWN
+    strain = 0.008 * sin(pi * i) * seg(i, 15, 18) * (1 - seg(i, L - 3, L - 2))
+    z = track(i, [(0, 0.0, 'io'), (16, -0.44, 'io'), (L - 3, -0.50, 'io'), (L, 0.16, 'in'), (L + 7, 0.10, 'out'),
+                  (L + 15, 0.0, 'io'), (D - 7, 0.0, 'io'), (D, 0.12, 'io'), (D + 3, -0.50, 'out'), (D + 10, -0.10, 'io'),
+                  (D + 17, -0.20, 'io'), (n, 0.0, 'io')]) + strain
+    back = track(i, [(0, 0.0, 'io'), (16, 0.10, 'io'), (L - 3, 0.12, 'io'), (L, -0.04, 'in'), (L + 10, 0.0, 'io'),
+                     (D, 0.0, 'io'), (D + 3, -0.06, 'out'), (D + 12, 0.03, 'io'), (n, 0.0, 'io')])
+    pitch = track(i, [(0, 0.0, 'io'), (16, 3.5, 'io'), (L - 3, 5.0, 'io'), (L, -6.0, 'in'), (L + 8, -3.0, 'out'),
+                      (L + 16, 0.0, 'io'), (D - 6, 0.0, 'io'), (D, -2.5, 'io'), (D + 3, 6.0, 'out'), (D + 11, -1.5, 'io'),
+                      (D + 18, 1.0, 'io'), (n, 0.0, 'io')])
+    P['pos'] = Vector((0, back, z))
+    P['rot'] = (rad(pitch), 0.0, 0.0)
+    lift = track(i, [(L, 0.0, 'io'), (L + 6, 0.07, 'out'), (L + 15, 0.56, 'io'), (D - 8, 0.56, 'io'), (D, 0.0, 'in')])
+    pull = track(i, [(L + 5, 0.0, 'io'), (L + 15, 0.26, 'io'), (D - 9, 0.26, 'io'), (D, -0.10, 'io'), (D + 12, -0.10, 'io'),
+                     (n, 0.0, 'io')])
+    toes = track(i, [(L, 0.0, 'io'), (L + 5, 26.0, 'out'), (L + 15, 14.0, 'io'), (D - 8, 10.0, 'io'), (D - 1, -12.0, 'io'),
+                     (D + 2, 0.0, 'io')])
+    for tag, lon in LEGS:
+        d = HOME[tag].copy()
+        d.z = 0
+        d.normalize()
+        P['feet'][tag] = (Vector((-d.x * pull, -d.y * pull, lift)), rad(toes) * (1 if abs(lon) < 90 else -1))
+    # the head and guns lag behind the body: they sag on the launch kick and nod hard on the landing
+    head = track(i, [(0, 0.0, 'io'), (16, -6.0, 'io'), (L - 3, -9.0, 'io'), (L + 2, 10.0, 'in'), (L + 12, -4.0, 'io'),
+                     (D - 2, -8.0, 'io'), (D + 4, 16.0, 'out'), (D + 13, -5.0, 'io'), (n, 0.0, 'io')])
+    gun = track(i, [(0, 0.0, 'io'), (16, 7.0, 'io'), (L - 3, 10.0, 'io'), (L + 3, 15.0, 'in'), (L + 14, -8.0, 'io'),
+                    (D - 2, -11.0, 'io'), (D + 5, 18.0, 'out'), (D + 15, -4.0, 'io'), (n, 0.0, 'io')])
+    P['head'] = (0.0, rad(head))
+    P['gun']['L'] = P['gun']['R'] = (rad(gun), 0.0, 0.0)
+    return P
+
+
 CLIPS = []
 
 
@@ -1260,9 +1440,12 @@ key(760, base_pose())
 add_clip('ModeToWater', 770, 42, mode_to_water, False)
 add_clip('ModeToFire', 820, 42, mode_to_fire, False)
 key(880, base_pose())
-scene.frame_start, scene.frame_end = 0, 880
+add_clip('Jump', 890, JUMP_FRAMES, jump, False)
+key(890 + JUMP_FRAMES + 10, base_pose())
+scene.frame_start, scene.frame_end = 0, 890 + JUMP_FRAMES + 10
 with open(os.path.splitext(OUT_BLEND)[0] + '_clips.json', 'w') as fh:
     json.dump(dict(fps=FPS, clips=CLIPS, walkSpeed=STRIDE / (DUTY * WALK_FRAMES / FPS), stride=STRIDE,
+                   jumpLiftoff=JUMP_LIFTOFF / FPS, jumpTouchdown=JUMP_TOUCHDOWN / FPS, jumpDuration=JUMP_FRAMES / FPS,
                    animated=ANIMATED), fh, indent=1)
 
 # ================= Check renders =================
@@ -1291,7 +1474,7 @@ VW, VH = 640, 560
 scene.render.resolution_x, scene.render.resolution_y = VW, VH
 VIEWS = [
     (0, Vector((3.2, -9.5, 4.6)), Vector((0, -0.3, 2.9))),
-    (140 + 40, Vector((9.5, -5.5, 3.0)), Vector((0, 0, 2.0))),
+    (890 + JUMP_LIFTOFF - 3, Vector((8.5, -7.5, 3.0)), Vector((0, 0, 2.0))),
     (320, Vector((4.6, -10.0, 3.0)), Vector((0, 0, 1.9))),
     (812, Vector((-4.6, 8.4, 7.0)), Vector((0, 0, 2.9))),
 ]

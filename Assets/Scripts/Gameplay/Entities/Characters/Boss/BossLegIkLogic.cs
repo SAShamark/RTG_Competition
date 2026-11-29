@@ -39,6 +39,7 @@ namespace Gameplay.Entities.Characters.Boss
         private LegState[] _states;
 
         public int Count => _legs.Length;
+        public float Elevation { get; set; }
 
         public event Action<int, Vector3, Vector3> FootPlanted;
 
@@ -162,7 +163,7 @@ namespace Gameplay.Entities.Characters.Boss
             float swing = (state.SwingDuration > 0f ? state.SwingDuration : _swingTime) * _swingShare;
             state.Release = isPlanted ? 0f : Mathf.Max(state.Release, Mathf.SmoothStep(0f, 1f, state.Airborne / swing));
             Vector3 target = Vector3.Lerp(state.Lock, animated + lead, state.Release);
-            float groundHeight = _root.position.y;
+            float groundHeight = _root.position.y - Elevation;
             Vector3 groundNormal = _root.up;
             if (Probe(target, out RaycastHit hit))
             {
@@ -194,7 +195,7 @@ namespace Gameplay.Entities.Characters.Boss
             float followSpeed = groundHeight > state.GroundHeight ? _groundRiseSpeed : _groundDropSpeed;
             state.GroundHeight = Mathf.MoveTowards(state.GroundHeight, groundHeight, followSpeed * deltaTime);
             state.Normal = Vector3.Slerp(state.Normal, groundNormal, 1f - Mathf.Exp(-_normalFollowSpeed * deltaTime));
-            target.y = state.GroundHeight + state.RestHeight + Mathf.Max(0f, lift);
+            target.y = state.GroundHeight + state.RestHeight + Mathf.Max(0f, lift) + Elevation;
             state.Target = target;
             if (isStomp)
             {
@@ -210,7 +211,7 @@ namespace Gameplay.Entities.Characters.Boss
 
         private bool Probe(Vector3 point, out RaycastHit hit)
         {
-            Vector3 origin = new Vector3(point.x, _root.position.y + _probeUp, point.z);
+            Vector3 origin = new Vector3(point.x, _root.position.y - Elevation + _probeUp, point.z);
             return BossPhysics.Raycast(origin, Vector3.down, _probeUp + _probeDown, _groundMask, true, out hit);
         }
 

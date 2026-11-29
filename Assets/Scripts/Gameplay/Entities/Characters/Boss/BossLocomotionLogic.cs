@@ -69,6 +69,7 @@ namespace Gameplay.Entities.Characters.Boss
         private Vector3 _facing;
         private Vector3 _velocity;
         private float _yaw;
+        private float _groundHeight;
         private float _heightVelocity;
         private Quaternion _tilt = Quaternion.identity;
 
@@ -78,6 +79,7 @@ namespace Gameplay.Entities.Characters.Boss
         public float Speed { get; private set; }
         public bool IsMoving => Speed > _movingThreshold;
         public bool IsBlocked { get; private set; }
+        public float Elevation { get; set; }
 
         public void Init(Transform root, Animator animator, BossLegIkLogic legs)
         {
@@ -85,6 +87,7 @@ namespace Gameplay.Entities.Characters.Boss
             _animator = animator;
             _legs = legs;
             _yaw = root.eulerAngles.y;
+            _groundHeight = root.position.y;
         }
 
         public void SetInput(Vector3 direction)
@@ -105,6 +108,7 @@ namespace Gameplay.Entities.Characters.Boss
         {
             _yaw = rotation.eulerAngles.y;
             _tilt = Quaternion.identity;
+            _groundHeight = position.y;
             _heightVelocity = 0f;
             _velocity = Vector3.zero;
             Speed = 0f;
@@ -152,7 +156,8 @@ namespace Gameplay.Entities.Characters.Boss
             Speed = _velocity.magnitude;
             Vector3 position = _root.position + _velocity * deltaTime + Vector3.ClampMagnitude(pushOut, _pushOutSpeed * deltaTime);
             _legs.GetGround(out float height, out Vector3 normal);
-            position.y = Mathf.SmoothDamp(position.y, height, ref _heightVelocity, _heightSmoothTime, Mathf.Infinity, deltaTime);
+            _groundHeight = Mathf.SmoothDamp(_groundHeight, height, ref _heightVelocity, _heightSmoothTime, Mathf.Infinity, deltaTime);
+            position.y = _groundHeight + Elevation;
 
             Quaternion slope = Quaternion.RotateTowards(Quaternion.identity, Quaternion.FromToRotation(Vector3.up, normal), _maxTilt);
             Quaternion wantedTilt = Quaternion.Slerp(Quaternion.identity, slope, _tiltWeight);

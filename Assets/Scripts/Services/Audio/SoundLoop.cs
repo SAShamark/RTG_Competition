@@ -24,13 +24,13 @@ namespace Services.Audio
     {
         private readonly AudioSource _source;
         private readonly float _baseVolume;
-        private readonly Transform _home;
+        private readonly AudioService _service;
 
-        public SoundLoop(AudioSource source, float baseVolume, Transform home)
+        public SoundLoop(AudioSource source, float baseVolume, AudioService service)
         {
             _source = source;
             _baseVolume = baseVolume;
-            _home = home;
+            _service = service;
         }
 
         public bool IsPlaying => _source.isPlaying;
@@ -39,10 +39,6 @@ namespace Services.Audio
 
         public void SetPitch(float pitch) => _source.pitch = pitch;
 
-        public void Stop()
-        {
-            _source.Stop();
-            _source.transform.SetParent(_home, false);
-        }
+        public void Stop() => _service.Return(_source);
     }
 }

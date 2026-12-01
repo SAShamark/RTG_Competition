@@ -91,7 +91,7 @@ namespace Gameplay.Entities.Interactive.Items
             for (int i = 0; i < count; i++)
             {
                 Collider hit = Hits[i];
-                Vector3 point = hit.ClosestPoint(center);
+                Vector3 point = hit.Nearest(center);
                 if (!IsInReach(point, center))
                 {
                     continue;

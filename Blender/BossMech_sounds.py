@@ -50,8 +50,36 @@ def part(name, start=0.0, length=None, fade=0.04):
     return norm(x)
 
 
+def hit(name, length=None, pre=0.004, ratio=0.3, fade=0.04):
+    level = np.abs(load(name))
+    onset = int(np.argmax(level > ratio * level.max()))
+    return part(name, max(0.0, onset / SR - pre), length, fade)
+
+
 def pitch(x, ratio):
     return signal.resample(x, max(8, int(len(x) / ratio)))
+
+
+# a moving source: the playback rate slides, so pitch falls as the rocket flies away and rises as it comes in
+def glide(x, start, end):
+    position = np.cumsum(np.linspace(start, end, len(x)))
+    position = position[position < len(x) - 1]
+    return np.interp(position, np.arange(len(x)), x)
+
+
+# early reflections off the street facades: a few darker, quieter repeats before the diffuse tail
+def slap(x, delays=(0.11, 0.19, 0.31), gains=(0.34, 0.22, 0.13), cutoff=2500):
+    out = np.zeros(len(x) + int(SR * max(delays)))
+    out[:len(x)] += x
+    dark = filt(x, 'low', cutoff)
+    for delay, gain in zip(delays, gains):
+        i = int(delay * SR)
+        out[i:i + len(x)] += dark * gain
+    return out
+
+
+def decay(x, seconds):
+    return x * np.exp(-np.arange(len(x)) / SR / seconds)
 
 
 def swell(x, attack, release):
@@ -150,12 +178,14 @@ def engine_loop():
 
 
 def shot_fire():
-    return finish(hall(weight(mix(2.6, [
-        (part('fs_explosion_kl', 1.18, 2.4), 0.0, 1.0),
-        (part(TR, 120.90, 0.84), 0.0, 0.7),
-        (part('fs_impact_105'), 0.0, 0.5),
-        (part('fs_explosion_exp', 0.6, 1.6), 0.0, 0.6),
-    ]), 0.5), 0.18, 1.5), drive=1.8)
+    return finish(hall(mix(2.4, [
+        (pitch(hit('fs_can_tank', 2.0, fade=0.6), 0.9), 0.0, 1.0),
+        (hit('fs_can_elboss', 1.6, fade=0.5), 0.0, 0.55),
+        (filt(hit('fs_can_kneeling', 1.4, fade=0.5), 'high', 200), 0.0, 0.9),
+        (hit('fs_fw_short', 1.0, fade=0.3), 0.02, 0.75),
+        (pitch(hit('fs_fw_basic1', 1.8, fade=0.8), 0.9), 0.03, 0.3),
+        (part(TR, 120.90, 0.84), 0.0, 0.3),
+    ]), 0.12, 1.3), drive=1.9, fade=0.25)
 
 
 def shot_water():
@@ -218,28 +248,57 @@ def roar():
 
 
 def meteor_impact():
-    return finish(hall(weight(mix(3.4, [
-        (part('fs_explosion_kl', 1.18, 3.0), 0.0, 1.0),
-        (part('fs_impact_110'), 0.0, 0.7),
-        (part(TR, 135.58, 2.4), 0.0, 0.6),
-        (part('fs_scrap_metal', 0.0, 1.3), 0.05, 0.25),
-    ]), 0.7, 100), 0.24, 2.0), drive=1.8, fade=0.3)
+    return finish(hall(mix(6.0, [
+        (pitch(hit('fs_exp_tommccann', 5.5, fade=1.5), 0.85), 0.0, 1.0),
+        (pitch(hit('fs_exp_flashtrauma', 2.6, fade=0.5), 0.8), 0.0, 0.7),
+        (filt(hit('fs_exp_cineboom', 3.5, fade=1.0), 'low', 120, 4), 0.0, 0.9),
+        (filt(hit('fs_exp_unfa_grenade', 0.4, fade=0.2), 'high', 300), 0.0, 0.35),
+        (pitch(hit('fs_fw_basic2', 3.0, fade=1.0), 0.8), 0.04, 0.35),
+        (filt(part('fs_th_close', 0.85, 4.5, 1.5), 'low', 1500), 0.05, 0.3),
+        (hit('fs_deb_bricks', 3.5, fade=0.8), 0.35, 0.28),
+        (filt(part('fs_deb_gravel', 2.3, 3.5, 1.0), 'low', 6000), 0.7, 0.1),
+    ]), 0.16, 2.4), drive=2.0, fade=0.5)
 
 
-def missile_launch():
-    return finish(hall(mix(1.6, [
-        (filt(part('fs_explosion_exp', 0.6, 1.2), 'high', 250), 0.0, 0.8),
-        (part('fs_servo_short'), 0.0, 0.4),
-        (pitch(part('fs_liquid_gun', 0.1, 1.2), 1.3), 0.02, 0.7),
-    ]), 0.12, 1.0), drive=1.5)
+# a real launch: ignition pop, then a tearing, crackling roar whose pitch and brightness fall as the rocket leaves
+def missile_launch(hiss_from, roar_from, tone):
+    body = mix(2.4, [
+        (part('fs_la_jacco', hiss_from, 2.3, 0.3), 0.0, 0.7),
+        (filt(part('fs_la_nhm', roar_from, 2.3, 0.3), 'low', 3500), 0.0, 0.65),
+        (hit('fs_rk_firework2', 1.4, ratio=0.15, fade=0.3), 0.0, 0.5),
+        (decay(part('fs_rk_exhaust_close', 0.4, 1.6, 0.3), 0.45), 0.0, 0.4),
+    ])
+    return finish(hall(mix(2.5, [
+        (pitch(hit('fs_la_cas', 0.6, fade=0.3), tone), 0.0, 0.85),
+        (decay(glide(body, 1.08 * tone, 0.8 * tone), 0.75), 0.01, 1.0),
+    ]), 0.1, 1.0), drive=1.6, fade=0.3)
 
 
-def rocket_blast(start):
-    return finish(hall(weight(mix(2.6, [
-        (part('fs_explosion_exp', 0.6, 2.0), 0.0, 1.0),
-        (part('fs_impact_105'), 0.0, 0.5),
-        (part('fs_scrap_metal', start, 1.2), 0.04, 0.3),
-    ]), 0.5), 0.2, 1.6), drive=1.7, fade=0.2)
+# the last moment of an incoming rocket: the roar swells and its pitch climbs until the blast cuts it off
+def missile_incoming(scream_from, tone):
+    body = mix(0.8, [
+        (part('fs_rk_scream', scream_from, 0.8, 0.02), 0.0, 0.8),
+        (part('fs_la_jacco', 0.3, 0.8, 0.02), 0.0, 0.6),
+        (filt(part('fs_la_nhm', 1.0, 0.8, 0.02), 'low', 3000), 0.0, 0.5),
+    ])
+    body = glide(body, 0.86 * tone, 1.22 * tone)
+    rise = (np.arange(len(body)) / len(body)) ** 2.2
+    x = body * rise
+    x = x / np.max(np.abs(x)) * 0.9
+    n = int(0.03 * SR)
+    x[-n:] *= np.linspace(1, 0, n)
+    return x
+
+
+# crack of the shock front, body boom, slap-back off the buildings, then rumble and falling debris
+def rocket_blast(body, body_pitch, punch, punch_pitch, sub, crack, debris):
+    return finish(hall(slap(mix(3.0, [
+        (pitch(hit(body, 2.4, fade=0.7), body_pitch), 0.0, 1.0),
+        (pitch(hit(punch, 1.4, fade=0.4), punch_pitch), 0.0, 0.7),
+        (filt(hit(sub, 1.4, fade=0.6), 'low', 110, 4), 0.0, 0.5),
+        (filt(hit(crack, 0.35, fade=0.15), 'high', 400), 0.0, 0.5),
+        (debris, 0.3, 0.22),
+    ])), 0.14, 1.5), drive=1.9, fade=0.3)
 
 
 HISS_A = part('fs_hydraulics', 4.60, 1.2, 0.2)
@@ -259,6 +318,10 @@ save('Boss_Smash_1', smash(part('fs_scrap_metal', 4.58, 1.68), 0.15, part('fs_sc
 save('Boss_Smash_2', smash(part('fs_scrap_metal', 0.0, 1.3), 0.1, part('fs_scrap_metal', 15.24, 1.28)))
 save('Boss_Horn', roar())
 save('Boss_Meteor_Impact', meteor_impact())
-save('Boss_Missile_Launch', missile_launch())
-save('Boss_Rocket_Blast_0', rocket_blast(4.58))
-save('Boss_Rocket_Blast_1', rocket_blast(15.24))
+save('Boss_Missile_Launch', missile_launch(0.0, 0.3, 1.0))
+save('Boss_Missile_Launch_1', missile_launch(0.5, 0.7, 0.93))
+save('Boss_Missile_Incoming_0', missile_incoming(1.7, 1.0))
+save('Boss_Missile_Incoming_1', missile_incoming(2.6, 1.08))
+save('Boss_Rocket_Blast_0', rocket_blast('fs_exp_derp_big1', 0.9, 'fs_exp_miso_punchy', 1.0, 'fs_boom_zagames', 'fs_exp_unfa_grenade', hit('fs_deb_bricks', 2.0, fade=0.6)))
+save('Boss_Rocket_Blast_1', rocket_blast('fs_exp_derp_big2', 0.85, 'fs_exp_qubodup', 0.9, 'fs_exp_mitchelk', 'fs_fw_short', part('fs_deb_bricks', 1.2, 2.0, 0.6)))
+save('Boss_Rocket_Blast_2', rocket_blast('fs_exp_flashtrauma', 1.0, 'fs_exp_miso_punchy', 0.8, 'fs_exp_cineboom', 'fs_exp_unfa_grenade', filt(part('fs_deb_gravel', 2.3, 2.0, 0.6), 'low', 6000)))

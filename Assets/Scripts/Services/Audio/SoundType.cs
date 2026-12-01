@@ -95,6 +95,7 @@ namespace Services.Audio
         BossMeteorImpact = 101,
         BossMissileLaunch = 102,
         BossRocketBlast = 103,
+        BossMissileIncoming = 104,
         GrenadeBeep = 71,
         GrenadeWarning = 72,
         PlayerFrozen = 73,

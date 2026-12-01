@@ -201,7 +201,7 @@ namespace Gameplay.Entities.Interactive.Items
             for (int i = 0; i < count; i++)
             {
                 BreakableGlass glass = Nearby[i].GetComponentInParent<BreakableGlass>();
-                float distanceSqr = (Nearby[i].ClosestPoint(point) - point).sqrMagnitude;
+                float distanceSqr = (Nearby[i].Nearest(point) - point).sqrMagnitude;
                 if (glass != null && distanceSqr < nearestSqr)
                 {
                     nearest = glass;

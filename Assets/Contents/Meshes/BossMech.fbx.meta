@@ -9,6 +9,11 @@ ModelImporter:
       assembly: UnityEngine.CoreModule
       name: BossMech
     second: {fileID: 2100000, guid: b0e6c484fc485ea469dfdfab1a0c5246, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Boss_GlowBlue
+    second: {fileID: 2100000, guid: a4dd10cc4a4a43346b59a19e628b1fcf, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0

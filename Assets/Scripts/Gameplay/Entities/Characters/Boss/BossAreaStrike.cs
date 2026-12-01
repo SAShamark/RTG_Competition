@@ -46,6 +46,7 @@ namespace Gameplay.Entities.Characters.Boss
         [SerializeField, Min(0f)] private float _flatLift = 0.03f;
         [SerializeField, Min(0f)] private float _groundSearch = 3.5f;
         [SerializeField, Range(0f, 1f)] private float _floorDot = 0.7f;
+        [SerializeField, Range(0f, 1f)] private float _levelDot = 0.95f;
 
         [Header("Fire left behind")]
         [SerializeField] private FireSource _firePrefab;
@@ -56,12 +57,16 @@ namespace Gameplay.Entities.Characters.Boss
         [SerializeField, Min(0f)] private float _fireScale = 1f;
         [SerializeField, Min(1)] private int _maxFires = 16;
         [SerializeField, Min(0f)] private float _wallStandOff = 0.35f;
+        [SerializeField] private bool _firesBlock;
         [SerializeField, Min(0)] private int _spreadFires;
         [SerializeField, Min(0f)] private float _spreadRadius = 2.2f;
         [SerializeField, Min(0.01f)] private float _spreadInterval = 1.6f;
         [SerializeField, Min(0f)] private float _spreadProbe = 1.2f;
-        [SerializeField] private ParticleSystem[] _blaze = System.Array.Empty<ParticleSystem>();
+        [SerializeField] private BossBlazeFlame[] _flames = System.Array.Empty<BossBlazeFlame>();
         [SerializeField, Min(0.01f)] private float _blazeFade = 5f;
+        [SerializeField, Min(0f)] private float _flameSpacing = 2.4f;
+        [SerializeField, Min(0f)] private float _flameFillDelay = 2.5f;
+        [SerializeField, Min(0.01f)] private float _flameFillInterval = 0.4f;
 
         [Header("Put out by water")]
         [SerializeField] private GameObject[] _embers = System.Array.Empty<GameObject>();
@@ -82,11 +87,11 @@ namespace Gameplay.Entities.Characters.Boss
         private int _strikes;
         private int _spread;
         private float _spreadTwist;
-        private float[] _blazeRates;
+        private float _burning;
+        private float _sinceFill;
         private float _soaked;
         private bool _isCold;
         private bool _hasStarted;
-        private bool _isBlazing = true;
         private Vector3 _flatPosition;
         private Quaternion _flatRotation;
 
@@ -110,12 +115,6 @@ namespace Gameplay.Entities.Characters.Boss
 
         private void Awake()
         {
-            _blazeRates = new float[_blaze.Length];
-            for (int i = 0; i < _blaze.Length; i++)
-            {
-                _blazeRates[i] = _blaze[i].emission.rateOverTimeMultiplier;
-            }
-
             if (_flatEffect != null)
             {
                 _flatEffect.GetLocalPositionAndRotation(out _flatPosition, out _flatRotation);
@@ -145,36 +144,21 @@ namespace Gameplay.Entities.Characters.Boss
             Begin();
         }
 
-        private void SetBlazing(bool isBlazing)
-        {
-            if (isBlazing == _isBlazing)
-            {
-                return;
-            }
-
-            _isBlazing = isBlazing;
-            foreach (ParticleSystem flame in _blaze)
-            {
-                if (isBlazing)
-                {
-                    flame.Play(false);
-                }
-                else
-                {
-                    flame.Stop(false, ParticleSystemStopBehavior.StopEmitting);
-                }
-            }
-        }
-
         private void Restore()
         {
             _fires.Clear();
             _age = 0f;
+            _burning = 0f;
             _strikes = 0;
             _spread = 0;
             _soaked = 0f;
+            _sinceFill = 0f;
             _isCold = false;
-            _isBlazing = true;
+            foreach (BossBlazeFlame flame in _flames)
+            {
+                flame.Drop();
+            }
+
             foreach (GameObject ember in _embers)
             {
                 ember.SetActive(true);
@@ -221,18 +205,28 @@ namespace Gameplay.Entities.Characters.Boss
                 _fires[i].Grow(_fireGrowth * deltaTime);
             }
 
-            float level = BlazeLevel();
-            if (!_isCold && level <= 0f && _fires.Count > 0 && _age > _burnOutGrace)
+            if (!_isCold && !IsAnyBurning() && _fires.Count > 0 && _age > _burnOutGrace)
             {
                 Cool();
             }
 
-            float blaze = level * Mathf.Clamp01((_lifetime - _age) / _blazeFade);
-            SetBlazing(blaze > 0f);
-            for (int i = 0; i < _blaze.Length && _isBlazing; i++)
+            if (_strikes > 0)
             {
-                ParticleSystem.EmissionModule emission = _blaze[i].emission;
-                emission.rateOverTimeMultiplier = _blazeRates[i] * blaze;
+                _burning += deltaTime;
+            }
+
+            // every big flame follows the fire it stands on, then sinks back into it at the end of the zone's life
+            float fade = _isCold ? 0f : Mathf.Clamp01((_lifetime - _age) / _blazeFade);
+            foreach (BossBlazeFlame flame in _flames)
+            {
+                flame.Tick(deltaTime, fade);
+            }
+
+            _sinceFill += deltaTime;
+            if (!_isCold && _burning >= _flameFillDelay && _sinceFill >= _flameFillInterval)
+            {
+                _sinceFill = 0f;
+                FillFlame();
             }
 
             while (!_isCold && _strikes > 0 && _spread < _spreadFires && _age >= _spreadInterval * (_spread + 1))
@@ -266,7 +260,7 @@ namespace Gameplay.Entities.Characters.Boss
             }
 
             _strikes++;
-            ParticleSystem burst = normal.y >= _floorDot ? _burst : _airBurst;
+            ParticleSystem burst = normal.y >= _floorDot && IsLevel(point, normal) ? _burst : _airBurst;
             if (burst != null)
             {
                 var emit = new ParticleSystem.EmitParams
@@ -310,6 +304,13 @@ namespace Gameplay.Entities.Characters.Boss
             _flatEffect.gameObject.SetActive(false);
         }
 
+        // the ground quads of a burst lie in the zone's plane: a hit on a kerb, a car roof or a slope gets the burst without them
+        private bool IsLevel(Vector3 point, Vector3 normal)
+        {
+            Vector3 up = transform.up;
+            return Vector3.Dot(normal, up) >= _levelDot && Mathf.Abs(Vector3.Dot(point - transform.position, up)) <= _flatTolerance;
+        }
+
         private bool IsFlat(Vector3 point, Vector3 normal)
         {
             Quaternion frame = Quaternion.FromToRotation(Vector3.up, normal);
@@ -341,23 +342,93 @@ namespace Gameplay.Entities.Characters.Boss
             }
         }
 
-        private float BlazeLevel()
+        private bool IsAnyBurning()
         {
-            if (_isCold)
-            {
-                return 0f;
-            }
-
-            float total = 0f;
             for (int i = 0; i < _fires.Count; i++)
             {
                 if (!_fires[i].IsOut)
                 {
-                    total += _fires[i].Intensity;
+                    return true;
                 }
             }
 
-            return _fires.Count > 0 ? total / _fires.Count : 0f;
+            return false;
+        }
+
+        // a big flame only rises where a fire really burns, and not right next to another big flame
+        private void Kindle(FireSource fire)
+        {
+            BossBlazeFlame free = null;
+            float spacing = _flameSpacing * _flameSpacing;
+            foreach (BossBlazeFlame flame in _flames)
+            {
+                if (flame.Fire == null)
+                {
+                    free ??= flame;
+                    continue;
+                }
+
+                if (flame.Fire == fire || (flame.transform.position - fire.transform.position).sqrMagnitude < spacing)
+                {
+                    return;
+                }
+            }
+
+            if (free != null)
+            {
+                free.Catch(fire);
+            }
+        }
+
+        // flames left without a fire after the volley go to the fires that stand farthest from the other big flames
+        private void FillFlame()
+        {
+            BossBlazeFlame free = null;
+            foreach (BossBlazeFlame flame in _flames)
+            {
+                if (flame.Fire == null)
+                {
+                    free = flame;
+                    break;
+                }
+            }
+
+            if (free == null)
+            {
+                return;
+            }
+
+            FireSource farthest = null;
+            float best = 0f;
+            for (int i = 0; i < _fires.Count; i++)
+            {
+                FireSource fire = _fires[i];
+                float gap = fire.IsOut ? 0f : FlameGap(fire);
+                if (gap > best)
+                {
+                    best = gap;
+                    farthest = fire;
+                }
+            }
+
+            if (farthest != null)
+            {
+                free.Catch(farthest);
+            }
+        }
+
+        private float FlameGap(FireSource fire)
+        {
+            float gap = float.MaxValue;
+            foreach (BossBlazeFlame flame in _flames)
+            {
+                if (flame.Fire != null)
+                {
+                    gap = Mathf.Min(gap, (flame.transform.position - fire.transform.position).sqrMagnitude);
+                }
+            }
+
+            return gap;
         }
 
         private void SpreadFire()
@@ -425,15 +496,18 @@ namespace Gameplay.Entities.Characters.Boss
                     _fires.Add(burning);
                 }
 
+                Kindle(burning);
                 return;
             }
 
             Retire();
             FireSource fire = PrefabPool.Take(_firePrefab, position, Quaternion.identity);
             fire.transform.localScale = _firePrefab.transform.localScale * _fireScale;
+            fire.SetBlocking(_firesBlock);
             fire.Rekindle(_fireStart, point, normal);
             Spawned.Add(fire);
             _fires.Add(fire);
+            Kindle(fire);
         }
 
         // burnt-out fires keep their scorch for a while: only the oldest ones beyond the cap go back to the pool
@@ -475,6 +549,13 @@ namespace Gameplay.Entities.Characters.Boss
             foreach (BossAreaStrike strike in Live)
             {
                 strike._fires.Remove(fire);
+                foreach (BossBlazeFlame flame in strike._flames)
+                {
+                    if (flame.Fire == fire)
+                    {
+                        flame.Drop();
+                    }
+                }
             }
 
             PrefabPool.Release(fire.gameObject);

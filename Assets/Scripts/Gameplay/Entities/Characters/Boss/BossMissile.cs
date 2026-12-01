@@ -1,3 +1,4 @@
+using Services.Audio;
 using UnityEngine;
 
 namespace Gameplay.Entities.Characters.Boss
@@ -29,6 +30,10 @@ namespace Gameplay.Entities.Characters.Boss
         [SerializeField, Min(0.01f)] private float _growTime = 0.25f;
         [SerializeField] private LayerMask _hitMask = ~0;
 
+        [Header("Sound")]
+        [SerializeField] private SoundType _incomingSound = SoundType.BossMissileIncoming;
+        [SerializeField, Min(0f)] private float _incomingLead = 0.6f;
+
         private BossAreaStrike _zone;
         private Vector3 _restScale;
         private Vector3 _position;
@@ -42,6 +47,7 @@ namespace Gameplay.Entities.Characters.Boss
         private Material _fireMaterial;
         private ParticleSystemRenderer _exhaustRenderer;
         private float _sinceSmoke;
+        private bool _isHeardIncoming;
 
         public bool IsFlying => enabled;
 
@@ -71,6 +77,7 @@ namespace Gameplay.Entities.Characters.Boss
             _speed = _launchSpeed;
             _age = 0f;
             _sinceSmoke = 0f;
+            _isHeardIncoming = false;
             Puff(_launchPuffs);
             _trail.Clear();
             _trail.emitting = true;
@@ -100,6 +107,15 @@ namespace Gameplay.Entities.Characters.Boss
             }
 
             _speed = Mathf.MoveTowards(_speed, speedLimit, _acceleration * deltaTime);
+            if (!_isHeardIncoming && distance <= _speed * _incomingLead)
+            {
+                _isHeardIncoming = true;
+                if (AudioService.Instance != null)
+                {
+                    AudioService.Instance.PlayAt(_incomingSound, _target);
+                }
+            }
+
             float step = _speed * deltaTime;
             if (distance <= step + _hitRadius || _age >= _maxFlightTime)
             {

@@ -108,7 +108,12 @@ namespace Gameplay.Entities.Interactive
                     continue;
                 }
 
-                region.Intact.gameObject.SetActive(false);
+                // Freed shards destroy themselves when their lifetime runs out, the intact one included once it fractured.
+                if (region.Intact != null)
+                {
+                    region.Intact.gameObject.SetActive(false);
+                }
+
                 foreach (GlassShard shard in region.Stuck)
                 {
                     shard.gameObject.SetActive(false);

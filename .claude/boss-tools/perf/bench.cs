@@ -54,7 +54,7 @@ cb = () =>
         foreach (var r in recs) if (r.Valid) r.Dispose();
         return;
     }
-    System.Action<string> shot = (file) => { var rt = new UnityEngine.RenderTexture(960, 540, 24); var prev = cam.targetTexture; cam.targetTexture = rt; cam.Render(); cam.targetTexture = prev; UnityEngine.RenderTexture.active = rt; var tex = new UnityEngine.Texture2D(960, 540, UnityEngine.TextureFormat.RGB24, false); tex.ReadPixels(new UnityEngine.Rect(0, 0, 960, 540), 0, 0); tex.Apply(); UnityEngine.RenderTexture.active = null; System.IO.File.WriteAllBytes(@"C:/Users/sasha/AppData/Local/Temp/claude/52c6e6caa8a89bc3/036580aa-5711-4c27-8e0b-469d5cf5761a/scratchpad/shots/" + file, UnityEngine.ImageConversion.EncodeToJPG(tex, 80)); UnityEngine.Object.Destroy(rt); UnityEngine.Object.Destroy(tex); };
+    System.Action<string> shot = (file) => { var rt = new UnityEngine.RenderTexture(960, 540, 24); var prev = cam.targetTexture; cam.targetTexture = rt; cam.Render(); cam.targetTexture = prev; UnityEngine.RenderTexture.active = rt; var tex = new UnityEngine.Texture2D(960, 540, UnityEngine.TextureFormat.RGB24, false); tex.ReadPixels(new UnityEngine.Rect(0, 0, 960, 540), 0, 0); tex.Apply(); UnityEngine.RenderTexture.active = null; System.IO.File.WriteAllBytes(@"C:/Users/sasha/AppData/Local/Temp/claude/15f366ea9504bdd8/1f5af149-11f6-4e7b-b6c0-38b7b074912e/scratchpad/shots/" + file, UnityEngine.ImageConversion.EncodeToJPG(tex, 80)); UnityEngine.Object.Destroy(rt); UnityEngine.Object.Destroy(tex); };
     float[] shotAt = { 12f, 18f, 26f, 38f, 55f, 66f, 74f };
     for (int si = 0; si < shotAt.Length; si++) if (t >= shotAt[si] && !done[8 + si]) { done[8 + si] = true; shot("s" + (int)shotAt[si] + ".jpg"); }
     frame++;

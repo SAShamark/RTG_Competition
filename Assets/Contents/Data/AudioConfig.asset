@@ -748,20 +748,30 @@ MonoBehaviour:
     - {fileID: 8300000, guid: 0bda1d1ded7d36b4ca152a5a83eabd7f, type: 3}
     _volume: 1
     _pitch: {x: 0.93, y: 1.07}
-    _spatialBlend: 1
+    _spatialBlend: 0.45
     _maxDistance: 150
   - _type: 102
     _clips:
     - {fileID: 8300000, guid: 311d2cdd7c8297d42be886070282045a, type: 3}
-    _volume: 0.7
+    - {fileID: 8300000, guid: a77cd0c050c769a4fade2d2d40a3f4ee, type: 3}
+    _volume: 0.6
     _pitch: {x: 0.93, y: 1.07}
-    _spatialBlend: 1
+    _spatialBlend: 0.8
     _maxDistance: 90
   - _type: 103
     _clips:
     - {fileID: 8300000, guid: 2e3ebbbe36ffcf14b8dee671b9d3ff79, type: 3}
     - {fileID: 8300000, guid: 6fd29e0528f3dfd47a120094228b0a04, type: 3}
+    - {fileID: 8300000, guid: be80cb0cb600c334dbb4343fef564399, type: 3}
     _volume: 0.9
     _pitch: {x: 0.93, y: 1.07}
-    _spatialBlend: 1
+    _spatialBlend: 0.5
+    _maxDistance: 150
+  - _type: 104
+    _clips:
+    - {fileID: 8300000, guid: d32d446e1c43639498f1a39b086eb350, type: 3}
+    - {fileID: 8300000, guid: 57ac589895b98d94f98a2d538206fd2a, type: 3}
+    _volume: 0.55
+    _pitch: {x: 0.93, y: 1.07}
+    _spatialBlend: 0.6
     _maxDistance: 150

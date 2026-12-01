@@ -14,12 +14,17 @@ using UnityEngine.SceneManagement;
 //          The originals stay in the scene with their colliders; only their MeshRenderer is switched off.
 // Uncombine: deletes the combined meshes and switches the original renderers back on (for hand editing).
 // Build: the merged originals that are nothing but a switched-off renderer are left out of the built scene, so it loads faster.
+// Each scene keeps its own meshes and originals list: Location uses the first (legacy) paths, other scenes a folder named after them.
 public static class SceneOptimizer
 {
     const string RootName = "--- Combined (generated) ---";
-    const string OriginalsFile = "Assets/Contents/Generated/CombinedOriginals.txt";
-    const string MeshDir = "Assets/Contents/Generated/Combined";
+    const string GeneratedDir = "Assets/Contents/Generated";
+    const string LegacyScene = "Location";
     const float Cell = 12f;
+
+    static string OriginalsFile => SceneName == LegacyScene ? $"{GeneratedDir}/CombinedOriginals.txt" : $"{GeneratedDir}/{SceneName}/CombinedOriginals.txt";
+    static string MeshDir => SceneName == LegacyScene ? $"{GeneratedDir}/Combined" : $"{GeneratedDir}/{SceneName}/Combined";
+    static string SceneName => SceneManager.GetActiveScene().name;
     const int BareComponentCount = 3;
 
     static readonly string[] ExcludedRoots =
@@ -86,7 +91,9 @@ public static class SceneOptimizer
             meshes++;
         }
 
-        System.IO.File.WriteAllLines(OriginalsFile, disabled.ConvertAll(r => GlobalObjectId.GetGlobalObjectIdSlow(r).ToString()));
+        var originalIds = new GlobalObjectId[disabled.Count];
+        GlobalObjectId.GetGlobalObjectIdsSlow(disabled.ConvertAll(r => (Object)r).ToArray(), originalIds);
+        System.IO.File.WriteAllLines(OriginalsFile, System.Array.ConvertAll(originalIds, id => id.ToString()));
         AssetDatabase.ImportAsset(OriginalsFile);
         AssetDatabase.SaveAssets();
         EditorSceneManager.MarkSceneDirty(root.scene);
@@ -100,9 +107,18 @@ public static class SceneOptimizer
         if (root == null) return;
         if (System.IO.File.Exists(OriginalsFile))
         {
+            // one batched lookup: resolving tens of thousands of ids one by one blocks the Editor for over half an hour
+            var ids = new List<GlobalObjectId>();
             foreach (string line in System.IO.File.ReadAllLines(OriginalsFile))
             {
-                if (GlobalObjectId.TryParse(line, out GlobalObjectId id) && GlobalObjectId.GlobalObjectIdentifierToObjectSlow(id) is MeshRenderer r)
+                if (GlobalObjectId.TryParse(line, out GlobalObjectId id)) ids.Add(id);
+            }
+
+            var found = new Object[ids.Count];
+            GlobalObjectId.GlobalObjectIdentifiersToObjectsSlow(ids.ToArray(), found);
+            foreach (var target in found)
+            {
+                if (target is MeshRenderer r)
                 {
                     Undo.RecordObject(r, "uncombine");
                     r.enabled = true;
@@ -123,6 +139,11 @@ public static class SceneOptimizer
         if (r.sharedMaterials.Length != 1 || r.sharedMaterial == null) return false;
         if (r.GetComponentInParent<Door>() != null) return false;
         if (r.GetComponentInParent<ChainLock>() != null) return false;
+        // a script above the renderer may hide, break or move it at runtime, and a merged copy would stay behind
+        foreach (var behaviour in r.GetComponentsInParent<MonoBehaviour>(true))
+        {
+            if (behaviour != null && !(behaviour is SurfaceMaterial)) return false;
+        }
         // invisible blockers keep their renderer disabled on purpose: never touch them
         var t = r.transform;
         while (t != null)

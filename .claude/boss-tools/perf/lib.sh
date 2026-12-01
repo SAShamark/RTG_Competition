@@ -1,5 +1,5 @@
 #!/bin/bash
-S="C:/Users/sasha/AppData/Local/Temp/claude/52c6e6caa8a89bc3/036580aa-5711-4c27-8e0b-469d5cf5761a/scratchpad"
+S="C:/Users/sasha/AppData/Local/Temp/claude/15f366ea9504bdd8/1f5af149-11f6-4e7b-b6c0-38b7b074912e/scratchpad"
 cd /c/Repositories/RTG_Competition
 G='if (System.AppDomain.CurrentDomain.GetData("claude") == null || !UnityEditor.EditorApplication.isPlaying) return "FOREIGN SESSION";'
 ev(){ unity command script eval --caller plugin --skill unity-cli "$1" 2>&1 | grep -a -A 12 "result:\|rror\|message" | grep -av "^diagnostics" | head -${2:-14}; }

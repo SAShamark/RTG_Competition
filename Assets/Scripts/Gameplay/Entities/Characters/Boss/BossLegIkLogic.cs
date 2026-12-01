@@ -21,7 +21,7 @@ namespace Gameplay.Entities.Characters.Boss
         [SerializeField, Min(0f)] private float _soleRadius = 0.38f;
         [SerializeField, Min(0f)] private float _maxSoleStep = 0.5f;
         [SerializeField, Min(0f)] private float _plantHeight = 0.04f;
-        [SerializeField, Min(0.01f)] private float _swingTime = 0.5f;
+        [SerializeField, Min(0.01f)] private float _swingTime = 0.68f;
         [SerializeField, Range(0.1f, 1f)] private float _swingShare = 0.85f;
         [SerializeField, Min(0f)] private float _maxLockDrift = 1.5f;
         [SerializeField, Min(0f)] private float _groundRiseSpeed = 6f;
@@ -36,6 +36,7 @@ namespace Gameplay.Entities.Characters.Boss
         private Vector3 _pivot;
         private float _turnRate;
         private float _leadTime;
+        private float _swing;
         private LegState[] _states;
 
         public int Count => _legs.Length;
@@ -82,8 +83,9 @@ namespace Gameplay.Entities.Characters.Boss
             }
         }
 
-        public void SetMotion(Vector3 velocity, float turnRate, Vector3 pivot, float stanceTime)
+        public void SetMotion(Vector3 velocity, float turnRate, Vector3 pivot, float stanceTime, float cycleSpeed)
         {
+            _swing = _swingTime / cycleSpeed;
             _velocity = velocity;
             _turnRate = turnRate * Mathf.Deg2Rad;
             _pivot = pivot;
@@ -143,7 +145,6 @@ namespace Gameplay.Entities.Characters.Boss
             if (isPlanted && !state.IsPlanted)
             {
                 state.Lock = new Vector3(state.Target.x, animated.y, state.Target.z);
-                state.SwingDuration = state.Airborne;
             }
 
             state.Airborne = isPlanted ? 0f : state.Airborne + deltaTime;
@@ -156,12 +157,12 @@ namespace Gameplay.Entities.Characters.Boss
                 state.Lock += drift.normalized * (drift.magnitude - _maxLockDrift);
             }
 
-            // the foot lands ahead of its rest spot by half the distance the body covers during one stance
-            Vector3 lead = (_velocity + Vector3.Cross(Vector3.up * _turnRate, animated - _pivot)) * _leadTime;
+            // the foot lands ahead of its rest spot by half the distance the body covers during one stance; the rest of
+            // the swing is added so the landing spot stays put in the world instead of sliding along with the body
+            float remaining = isPlanted ? 0f : Mathf.Max(0f, _swing - state.Airborne);
+            Vector3 lead = (_velocity + Vector3.Cross(Vector3.up * _turnRate, animated - _pivot)) * (_leadTime + remaining);
             lead.y = 0f;
-            // the foot crosses its stride over the whole swing, timed by the previous swing of the same leg
-            float swing = (state.SwingDuration > 0f ? state.SwingDuration : _swingTime) * _swingShare;
-            state.Release = isPlanted ? 0f : Mathf.Max(state.Release, Mathf.SmoothStep(0f, 1f, state.Airborne / swing));
+            state.Release = isPlanted ? 0f : Mathf.Max(state.Release, Mathf.SmoothStep(0f, 1f, state.Airborne / (_swing * _swingShare)));
             Vector3 target = Vector3.Lerp(state.Lock, animated + lead, state.Release);
             float groundHeight = _root.position.y - Elevation;
             Vector3 groundNormal = _root.up;
@@ -264,7 +265,6 @@ namespace Gameplay.Entities.Characters.Boss
             public bool IsPlanted;
             public float Release;
             public float Airborne;
-            public float SwingDuration;
             public float Lift;
         }
     }

@@ -67,6 +67,7 @@ namespace Gameplay.Entities.Interactive
         [SerializeField] private Collider _blocker;
         [SerializeField] private float _minVisual = 0.15f;
 
+        private bool _isBlocking = true;
         private float[] _baseRates;
         private Vector3 _baseScale;
         private ISoundLoop _loop = SilentLoop.Instance;
@@ -149,6 +150,12 @@ namespace Gameplay.Entities.Interactive
         }
 
         public void SetReignite(bool reignite) => _reignite = reignite;
+
+        public void SetBlocking(bool isBlocking)
+        {
+            _isBlocking = isBlocking;
+            _blocker.enabled = isBlocking && _intensity > 0f;
+        }
 
         public void ForceOut()
         {
@@ -402,7 +409,7 @@ namespace Gameplay.Entities.Interactive
 
             _light.enabled = _intensity > 0f;
 
-            _blocker.enabled = _intensity > 0f;
+            _blocker.enabled = _isBlocking && _intensity > 0f;
 
             _loopVolume = visual;
             UpdateLoop();

@@ -1,4 +1,5 @@
 using System;
+using Services;
 using Services.Audio;
 using UnityEngine;
 
@@ -19,6 +20,13 @@ namespace Gameplay.Entities.Characters.Boss
         private const float FullTurn = 360f;
         private const int Sides = 2;
         private const int WallProbes = 4;
+        private const int Opposite = WallProbes / 2;
+        private const float Half = 0.5f;
+
+        private const int GroundRank = 1;
+
+        private static readonly Vector3[] FitPoints = new Vector3[WallProbes];
+        private static readonly float[] FitHeights = new float[WallProbes];
 
         [SerializeField] private BossMissile[] _missiles;
         [SerializeField] private BossAreaStrike _barrage;
@@ -35,7 +43,11 @@ namespace Gameplay.Entities.Characters.Boss
         [SerializeField, Range(0f, 1f)] private float _floorDot = 0.7f;
         [SerializeField, Min(0f)] private float _zoneStandOff = 0.05f;
         [SerializeField, Min(0f)] private float _wallProbeRadius = 2f;
-        [SerializeField, Min(0.01f)] private float _wallProbeDepth = 0.5f;
+        [SerializeField, Min(0.01f)] private float _wallProbeDepth = 1.5f;
+        [SerializeField, Range(1, WallProbes)] private int _wallHitsNeeded = 3;
+        [SerializeField, Min(0.01f)] private float _fitDepth = 2.5f;
+        [SerializeField, Min(0f)] private float _fitTolerance = 0.25f;
+        [SerializeField, Range(0f, 1f)] private float _fitDot = 0.85f;
         [SerializeField] private SoundType _launchSound = SoundType.BossMissileLaunch;
 
         private BossAreaStrike _zone;
@@ -66,10 +78,13 @@ namespace Gameplay.Entities.Characters.Boss
             _sinceLaunch = 0f;
             bool isFloor = normal.y >= _floorDot || !IsWall(target, normal);
             _normal = isFloor ? Vector3.up : normal;
-            _target = isFloor ? Ground(target + Vector3.up * _zoneLift, _zoneProbe, target) : target;
+            // a steep surface that is not a wall drops the zone in front of it, so it lands on the ground, not on a ledge
+            Vector3 drop = normal.y < _floorDot ? Vector3.ProjectOnPlane(normal, Vector3.up).normalized * _wallProbeRadius : Vector3.zero;
+            _target = isFloor ? Ground(target + drop + Vector3.up * _zoneLift, _zoneProbe, target) : target;
+            Fit(isFloor);
             _twist = UnityEngine.Random.value * FullTurn;
             _isFrost = mode == BossMode.Water;
-            _zone = UnityEngine.Object.Instantiate(_isFrost ? _frostBarrage : _barrage, _target + _normal * _zoneStandOff, Quaternion.FromToRotation(Vector3.up, _normal));
+            _zone = PrefabPool.Take(_isFrost ? _frostBarrage : _barrage, _target + _normal * _zoneStandOff, Quaternion.FromToRotation(Vector3.up, _normal));
             Enter(Phase.Opening);
             HatchesRequested?.Invoke(true);
             return true;
@@ -134,20 +149,72 @@ namespace Gameplay.Entities.Characters.Boss
             return BossPhysics.Raycast(point + _normal * _groundProbe, -_normal, _groundProbe * 2f, _groundMask, true, out RaycastHit hit) ? hit.point : point;
         }
 
-        // a ring only stands upright on a real wall: a post, a car side or an ice crystal under the crosshair does not count
+        // a ring only stands upright on a real wall: a post, a car side or an ice crystal under the crosshair does not count,
+        // while a facade with recessed windows and balconies does (deep probes, one miss allowed)
         private bool IsWall(Vector3 point, Vector3 normal)
         {
             Quaternion frame = Quaternion.FromToRotation(Vector3.up, normal);
+            int hits = 0;
             for (int i = 0; i < WallProbes; i++)
             {
                 Vector3 offset = frame * (Quaternion.Euler(0f, FullTurn * i / WallProbes, 0f) * Vector3.forward * _wallProbeRadius);
                 Vector3 origin = point + offset + normal * _wallProbeDepth;
-                if (!BossPhysics.Raycast(origin, -normal, _wallProbeDepth * 2f, _groundMask, true, out _))
+                if (BossPhysics.Raycast(origin, -normal, _wallProbeDepth * 2f, _groundMask, true, out _))
                 {
-                    return false;
+                    hits++;
                 }
             }
 
+            return hits >= _wallHitsNeeded;
+        }
+
+        // the zone lies in the plane through four probes around the target: it follows a slope or a leaning facade,
+        // and a prop under the crosshair no longer tilts it; on uneven ground it only sinks to the level most probes agree on
+        private void Fit(bool isFloor)
+        {
+            Quaternion frame = Quaternion.FromToRotation(Vector3.up, _normal);
+            int hits = 0;
+            for (int i = 0; i < WallProbes; i++)
+            {
+                Vector3 offset = frame * (Quaternion.Euler(0f, FullTurn * i / WallProbes, 0f) * Vector3.forward * _wallProbeRadius);
+                Vector3 origin = _target + offset + _normal * _fitDepth;
+                if (BossPhysics.Raycast(origin, -_normal, _fitDepth * 2f, _groundMask, true, out RaycastHit hit))
+                {
+                    FitPoints[hits] = hit.point;
+                    FitHeights[hits] = Vector3.Dot(hit.point - _target, _normal);
+                    hits++;
+                }
+            }
+
+            if (hits == WallProbes && TryFitPlane())
+            {
+                return;
+            }
+
+            if (isFloor && hits > GroundRank)
+            {
+                Array.Sort(FitHeights, 0, hits);
+                _target += _normal * Mathf.Min(0f, FitHeights[GroundRank]);
+            }
+        }
+
+        private bool TryFitPlane()
+        {
+            Vector3 middle = Vector3.Lerp(FitPoints[0], FitPoints[Opposite], Half);
+            Vector3 crossMiddle = Vector3.Lerp(FitPoints[1], FitPoints[Opposite + 1], Half);
+            Vector3 fitted = Vector3.Cross(FitPoints[0] - FitPoints[Opposite], FitPoints[1] - FitPoints[Opposite + 1]).normalized;
+            if (Vector3.Dot(fitted, _normal) < 0f)
+            {
+                fitted = -fitted;
+            }
+
+            if (Mathf.Abs(Vector3.Dot(middle - crossMiddle, fitted)) > _fitTolerance || Vector3.Dot(fitted, _normal) < _fitDot)
+            {
+                return false;
+            }
+
+            _target -= fitted * Vector3.Dot(_target - middle, fitted);
+            _normal = fitted;
             return true;
         }
 

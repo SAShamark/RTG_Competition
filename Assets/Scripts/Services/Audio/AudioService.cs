@@ -1,4 +1,4 @@
-using Services.Audio;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace Services.Audio
@@ -24,6 +24,7 @@ namespace Services.Audio
         [SerializeField, Range(0f, 1f)] private float _voiceDuck = 0.6f;
         [SerializeField] private float _fadeSpeed = 1.5f;
 
+        private readonly List<AudioSource> _returning = new();
         private int _nextOneShot;
         private bool _isDucked;
         private bool _isIndoors;
@@ -66,6 +67,27 @@ namespace Services.Audio
             _buildingAmbience.volume = Mathf.MoveTowards(_buildingAmbience.volume, _isIndoors ? _ambienceVolume : 0f, step * _ambienceVolume);
         }
 
+        // loops are often stopped from OnDisable, while their anchor is being deactivated and cannot lose children:
+        // the source stops at once and goes back under the service after the frame's updates
+        private void LateUpdate()
+        {
+            for (int i = 0; i < _returning.Count; i++)
+            {
+                if (_returning[i] != null)
+                {
+                    _returning[i].transform.SetParent(transform, false);
+                }
+            }
+
+            _returning.Clear();
+        }
+
+        public void Return(AudioSource source)
+        {
+            source.Stop();
+            _returning.Add(source);
+        }
+
         public void SetDucked(bool isDucked) => _isDucked = isDucked;
 
         public void SetMusicLevel(float level)
@@ -104,10 +126,11 @@ namespace Services.Audio
                     continue;
                 }
 
+                _returning.Remove(source);
                 source.transform.SetParent(anchor, false);
                 Setup(source, entry, false);
                 source.Play();
-                return new SoundLoop(source, entry.Volume, transform);
+                return new SoundLoop(source, entry.Volume, this);
             }
 
             return SilentLoop.Instance;

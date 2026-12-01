@@ -19,6 +19,7 @@ namespace Gameplay.Entities.Characters.Boss
         [SerializeField, Min(0f)] private float _sensitivity = 0.12f;
         [SerializeField] private LayerMask _cameraMask = ~0;
         [SerializeField, Min(0f)] private float _cameraRadius = 0.4f;
+        [SerializeField] private BossCameraOccluders _occluders = new();
 
         [Header("Aim")]
         [SerializeField] private LayerMask _aimMask = ~0;
@@ -59,6 +60,7 @@ namespace Gameplay.Entities.Characters.Boss
             _isControlled = false;
             _camera.gameObject.SetActive(false);
             _boss.SetStrafing(false);
+            _occluders.Clear();
             Release();
         }
 
@@ -95,7 +97,7 @@ namespace Gameplay.Entities.Characters.Boss
 
             Transform view = _camera.transform;
             Vector3 origin = view.position + view.forward * _distance;
-            bool hasHit = Physics.Raycast(origin, view.forward, out RaycastHit hit, _aimDistance, _aimMask, QueryTriggerInteraction.Ignore);
+            bool hasHit = BossPhysics.Raycast(origin, view.forward, _aimDistance, _aimMask, false, out RaycastHit hit);
             Vector3 aim = hasHit ? hit.point : origin + view.forward * _aimDistance;
             _boss.AimAt(aim);
             _boss.Face(heading * Vector3.forward);
@@ -137,12 +139,14 @@ namespace Gameplay.Entities.Characters.Boss
             Vector3 pivot = _boss.transform.position + Vector3.up * _pivotHeight;
             Vector3 back = rotation * Vector3.back;
             float distance = _distance;
-            if (Physics.SphereCast(pivot, _cameraRadius, back, out RaycastHit hit, _distance, _cameraMask, QueryTriggerInteraction.Ignore))
+            if (BossPhysics.SphereCast(pivot, _cameraRadius, back, _distance, _cameraMask, false, out RaycastHit hit))
             {
                 distance = Mathf.Max(hit.distance, _minDistance);
             }
 
-            _camera.transform.SetPositionAndRotation(pivot + back * distance, rotation);
+            Vector3 position = pivot + back * distance;
+            _camera.transform.SetPositionAndRotation(position, rotation);
+            _occluders.Tick(position, pivot);
         }
     }
 }

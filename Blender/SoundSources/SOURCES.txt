@@ -20,3 +20,30 @@ fs_robo_walk         https://freesound.org/s/166414/
 fs_explosion_kl      https://freesound.org/s/114050/
 fs_explosion_exp     https://freesound.org/s/869468/
 fs_liquid_gun        https://freesound.org/s/871754/
+
+Layers for Boss_Shot_Fire, Boss_Meteor_Impact, Boss_Missile_Launch(_1), Boss_Missile_Incoming_0..1, Boss_Rocket_Blast_0..2 (all CC0, HQ previews):
+fs_exp_tommccann     https://freesound.org/s/235968/  Explosion_01 (tommccann)
+fs_exp_flashtrauma   https://freesound.org/s/398283/  Explosion (FlashTrauma)
+fs_exp_cineboom      https://freesound.org/s/255111/  Cinematic_Boom (rhapsodize)
+fs_exp_unfa_grenade  https://freesound.org/s/609587/  Grenade Explosion SFX (unfa)
+fs_exp_derp_big1     https://freesound.org/s/587194/  explosion_big_01 (derplayer)
+fs_exp_derp_big2     https://freesound.org/s/587193/  explosion_big_02 (derplayer)
+fs_exp_miso_punchy   https://freesound.org/s/251759/  Booming punchy explosion (misosound)
+fs_exp_qubodup       https://freesound.org/s/182429/  Explosion (qubodup)
+fs_exp_mitchelk      https://freesound.org/s/136765/  Explode001 (mitchelk)
+fs_boom_zagames      https://freesound.org/s/539968/  Deep Boom (Za-Games)
+fs_th_close          https://freesound.org/s/840628/  Closeup Thunder Strike 01 (loganzsound)
+fs_deb_bricks        https://freesound.org/s/567249/  Bricks/Stones/Rocks/Gravel Falling (iwanPlays)
+fs_deb_gravel        https://freesound.org/s/179341/  Gravel Impacts and Falls (lolamadeus)
+fs_fw_basic1         https://freesound.org/s/260554/  Basic Fire whoosh (LookIMadeAThing)
+fs_fw_basic2         https://freesound.org/s/260555/  Basic Fire Whoosh 2 (LookIMadeAThing)
+fs_fw_short          https://freesound.org/s/267887/  Short Fireball Woosh (wjl)
+fs_can_tank          https://freesound.org/s/127845/  Tank fire Mixed (GaryQ)
+fs_can_elboss        https://freesound.org/s/853281/  Deep Boom Heavy Cannon Fire (el_boss)
+fs_can_kneeling      https://freesound.org/s/448002/  cannon (Kneeling)
+fs_la_cas            https://freesound.org/s/398213/  CAS Missile Launching (morganpurkis)
+fs_la_jacco          https://freesound.org/s/428360/  Missile (Jacco18)
+fs_la_nhm            https://freesound.org/s/151858/  Missile firing (NHMWretched)
+fs_rk_firework2      https://freesound.org/s/455547/  Firework Single Rocket #2 (Kinoton)
+fs_rk_exhaust_close  https://freesound.org/s/617902/  Orbital Rocket Exhaust Close (ImAFoley)
+fs_rk_scream         https://freesound.org/s/32984/   rocket report and scream (cognito perceptu)

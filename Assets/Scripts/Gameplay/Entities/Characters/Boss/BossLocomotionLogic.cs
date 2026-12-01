@@ -47,6 +47,7 @@ namespace Gameplay.Entities.Characters.Boss
         [SerializeField, Min(0f)] private float _stanceTime = 1.1f;
         [SerializeField, Min(0f)] private float _movingThreshold = 0.05f;
         [SerializeField, Min(0f)] private float _turningThreshold = 2f;
+        [SerializeField, Min(0.01f)] private float _stepTurnSmoothTime = 0.2f;
 
         [Header("Ground")]
         [SerializeField, Min(0.01f)] private float _heightSmoothTime = 0.3f;
@@ -71,6 +72,8 @@ namespace Gameplay.Entities.Characters.Boss
         private float _yaw;
         private float _groundHeight;
         private float _heightVelocity;
+        private float _stepTurnRate;
+        private float _stepTurnVelocity;
         private Quaternion _tilt = Quaternion.identity;
 
         public bool IsLocked { get; set; }
@@ -111,6 +114,8 @@ namespace Gameplay.Entities.Characters.Boss
             _groundHeight = position.y;
             _heightVelocity = 0f;
             _velocity = Vector3.zero;
+            _stepTurnRate = 0f;
+            _stepTurnVelocity = 0f;
             Speed = 0f;
             _root.SetPositionAndRotation(position, Quaternion.Euler(0f, _yaw, 0f));
             _legs.Reset();
@@ -165,9 +170,11 @@ namespace Gameplay.Entities.Characters.Boss
             _root.SetPositionAndRotation(position, _tilt * yawRotation);
 
             float turnRate = deltaTime > 0f ? turn / deltaTime : 0f;
-            bool isStepping = Speed > _movingThreshold || Mathf.Abs(turnRate) > _turningThreshold;
-            float cycle = Mathf.Clamp(Mathf.Max(Speed / _clipSpeed, Mathf.Abs(turnRate) / _clipTurnRate), 1f, _maxCycleSpeed);
-            _legs.SetMotion(_velocity, turnRate, position, _stanceTime / cycle);
+            _stepTurnRate = Mathf.SmoothDamp(_stepTurnRate, turnRate, ref _stepTurnVelocity, _stepTurnSmoothTime, Mathf.Infinity, deltaTime);
+            float stepTurn = Mathf.Abs(_stepTurnRate);
+            bool isStepping = Speed > _movingThreshold || stepTurn > _turningThreshold;
+            float cycle = Mathf.Clamp(Mathf.Max(Speed / _clipSpeed, stepTurn / _clipTurnRate), 1f, _maxCycleSpeed);
+            _legs.SetMotion(_velocity, _stepTurnRate, position, _stanceTime / cycle, cycle);
             _animator.SetBool(MovingId, isStepping);
             _animator.SetFloat(StrideId, 0f);
             _animator.SetFloat(WalkSpeedId, cycle);
